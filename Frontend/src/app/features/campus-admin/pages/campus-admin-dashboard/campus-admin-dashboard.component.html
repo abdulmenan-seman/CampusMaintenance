@@ -1,0 +1,212 @@
+<div class="campus-dash-page">
+  <div class="page-header">
+    <div>
+      @if (dashboard(); as d) {
+        <h1 class="page-title">{{ d.campusName || 'Campus Operations' }} Dashboard</h1>
+      } @else {
+        <h1 class="page-title">Campus Operations Dashboard</h1>
+      }
+      <p class="page-subtitle">Triage submitted reports, dispatch technicians, and monitor resolution compliance.</p>
+    </div>
+    <div class="header-actions">
+      @if (campuses().length > 1) {
+        <select
+          id="campusSelect"
+          [ngModel]="selectedCampusId()"
+          (ngModelChange)="onCampusChange($event)"
+          class="campus-dropdown"
+          aria-label="Select Campus"
+        >
+          @for (c of campuses(); track c.id) {
+            <option [value]="c.id">{{ c.name }}</option>
+          }
+        </select>
+      }
+      <a class="btn-primary" routerLink="/campus-admin/triage">
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M9 11l3 3L22 4" />
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+        </svg>
+        Triage & Dispatch Queue
+      </a>
+      <a class="btn-secondary" routerLink="/campus-admin/buildings">
+        Campus Buildings
+      </a>
+      <a class="btn-secondary" routerLink="/campus-admin/technicians">
+        Technicians Roster
+      </a>
+      <a class="btn-secondary" routerLink="/campus-admin/reports">
+        Campus Reports
+      </a>
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert-error" role="alert">
+      <span>{{ errorMessage() }}</span>
+      <button type="button" class="btn-retry" (click)="loadDashboard()">Retry</button>
+    </div>
+  }
+
+  @if (isLoading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Loading campus analytics...</p>
+    </div>
+  } @else if (dashboard(); as data) {
+    @if (pendingReopenCount() > 0) {
+      <div class="reopen-alert-card">
+        <div class="reopen-alert-content">
+          <div class="reopen-alert-badge">
+            <span class="pulse-dot"></span>
+            ⚠️ ACTION REQUIRED
+          </div>
+          <div>
+            <h3 class="reopen-alert-title">
+              {{ pendingReopenCount() }} Ticket Reopen Request{{ pendingReopenCount() > 1 ? 's' : '' }} Pending Review
+            </h3>
+            <p class="reopen-alert-desc">
+              Students or staff reported that issues marked as resolved are still present or incomplete. Review complaints and approve reopens in the Triage Queue.
+            </p>
+          </div>
+        </div>
+        <a class="btn-review-reopens" routerLink="/campus-admin/triage" [queryParams]="{ status: 'ReopenRequested' }">
+          Review Requests ({{ pendingReopenCount() }}) &rarr;
+        </a>
+      </div>
+    }
+
+    <!-- Top Metric Cards -->
+    <div class="metric-grid">
+      <a class="metric-card metric-card--interactive" routerLink="/campus-admin/triage" [queryParams]="{ status: '' }">
+        <div class="metric-card__header">
+          <span class="metric-title">TOTAL TICKETS</span>
+          <span class="metric-icon metric-icon--blue">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 6h16M4 10h16M4 14h10M4 18h7" />
+            </svg>
+          </span>
+        </div>
+        <p class="metric-value">{{ data.totalTickets }}</p>
+        <span class="metric-hint">View all active tickets →</span>
+      </a>
+
+      <a class="metric-card metric-card--interactive" routerLink="/campus-admin/triage" [queryParams]="{ priority: 'High' }">
+        <div class="metric-card__header">
+          <span class="metric-title">SLA WARNINGS</span>
+          <span class="metric-icon metric-icon--yellow">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 3" />
+            </svg>
+          </span>
+        </div>
+        <p class="metric-value">{{ data.slaWarningsCount }}</p>
+        <span class="metric-hint">High-urgency queue →</span>
+      </a>
+
+      <a class="metric-card metric-card--interactive" routerLink="/campus-admin/reports" [queryParams]="{ tab: 'sla' }">
+        <div class="metric-card__header">
+          <span class="metric-title">SLA BREACHES</span>
+          <span class="metric-icon metric-icon--red">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+            </svg>
+          </span>
+        </div>
+        <p class="metric-value" [class.text-danger]="data.slaBreachesCount > 0">{{ data.slaBreachesCount }}</p>
+        <span class="metric-hint">SLA compliance audit →</span>
+      </a>
+
+      <a class="metric-card metric-card--interactive" routerLink="/campus-admin/technicians">
+        <div class="metric-card__header">
+          <span class="metric-title">TECH ON DUTY</span>
+          <span class="metric-icon metric-icon--green">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+            </svg>
+          </span>
+        </div>
+        <p class="metric-value">{{ data.activeTechniciansCount }}</p>
+        <span class="metric-hint">Technician roster →</span>
+      </a>
+
+      <a class="metric-card metric-card--interactive" routerLink="/campus-admin/reports" [queryParams]="{ tab: 'sla' }">
+        <div class="metric-card__header">
+          <span class="metric-title">AVG RESOLUTION</span>
+          <span class="metric-icon metric-icon--violet">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+          </span>
+        </div>
+        <p class="metric-value">{{ data.averageResolutionHours ? (data.averageResolutionHours | number: '1.1-1') + 'h' : '—' }}</p>
+        <span class="metric-hint">Mean resolution time →</span>
+      </a>
+    </div>
+
+    <!-- Breakdown Grids -->
+    <div class="breakdown-grid">
+      <!-- Status Distribution -->
+      <div class="content-card">
+        <div class="card-header-flex">
+          <h2 class="card-title">Tickets by Lifecycle Status</h2>
+          <a class="text-link" routerLink="/campus-admin/triage">Open queue →</a>
+        </div>
+        <div class="bars-list">
+          @for (item of getStatusEntries(); track item[0]) {
+            <a
+              class="bar-row bar-row--interactive"
+              routerLink="/campus-admin/triage"
+              [queryParams]="{ status: item[0] }"
+              title="Filter triage queue by status: {{ item[0] }}"
+            >
+              <div class="bar-info">
+                <span class="bar-label">{{ item[0] }}</span>
+                <span class="bar-count font-mono">{{ item[1] }}</span>
+              </div>
+              <div class="bar-track">
+                <div
+                  class="bar-fill"
+                  [style.width.%]="data.totalTickets > 0 ? (item[1] / data.totalTickets) * 100 : 0"
+                ></div>
+              </div>
+            </a>
+          }
+        </div>
+      </div>
+
+      <!-- Priority Distribution -->
+      <div class="content-card">
+        <div class="card-header-flex">
+          <h2 class="card-title">Tickets by Priority Severity</h2>
+          <a class="text-link" routerLink="/campus-admin/triage">Open queue →</a>
+        </div>
+        <div class="bars-list">
+          @for (item of getPriorityEntries(); track item[0]) {
+            <a
+              class="bar-row bar-row--interactive"
+              routerLink="/campus-admin/triage"
+              [queryParams]="{ priority: item[0] }"
+              title="Filter triage queue by priority: {{ item[0] }}"
+            >
+              <div class="bar-info">
+                <span class="bar-label" [class.text-critical]="item[0] === 'Critical'">{{ item[0] }}</span>
+                <span class="bar-count font-mono">{{ item[1] }}</span>
+              </div>
+              <div class="bar-track">
+                <div
+                  class="bar-fill"
+                  [class.bar-fill--critical]="item[0] === 'Critical'"
+                  [class.bar-fill--high]="item[0] === 'High'"
+                  [style.width.%]="data.totalTickets > 0 ? (item[1] / data.totalTickets) * 100 : 0"
+                ></div>
+              </div>
+            </a>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</div>

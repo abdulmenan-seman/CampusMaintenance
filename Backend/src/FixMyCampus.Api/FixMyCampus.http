@@ -1,0 +1,732 @@
+### Variables (update as needed)
+@baseUrl     = http://localhost:5117
+@adminEmail  = admin@fixmycampus.dev
+@adminPass   = Admin@12345!
+@techEmail   = tech1@fixmycampus.dev
+@techPass    = PermPass@12345!
+@technicianAccessToken = {{loginTechnician.response.body.$.accessToken}}
+
+# =============================================================================
+# PART 1: AUTHENTICATION & IDENTITY
+# =============================================================================
+
+### 1.1 Login as SystemAdmin (by email)
+# @name loginAdmin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}",
+  "universityId": null,
+  "password": "{{adminPass}}"
+}
+
+###
+@accessToken  = {{loginAdmin.response.body.$.accessToken}}
+@refreshToken = {{loginAdmin.response.body.$.refreshToken}}
+
+### 1.2 Login by UniversityId
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": null,
+  "universityId": "SYS-0001",
+  "password": "{{adminPass}}"
+}
+
+### 1.3 Refresh Access Token
+# @name refresh
+POST {{baseUrl}}/api/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+###
+@newAccessToken  = {{refresh.response.body.$.accessToken}}
+@newRefreshToken = {{refresh.response.body.$.refreshToken}}
+
+### 1.4 Revoke (Logout)
+POST {{baseUrl}}/api/auth/revoke
+Content-Type: application/json
+
+{
+  "refreshToken": "{{newRefreshToken}}"
+}
+
+### 1.5 Change Password (requires Bearer token)
+PUT {{baseUrl}}/api/auth/change-password
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "currentPassword": "{{adminPass}}",
+  "newPassword": "NewPass@99!",
+  "confirmNewPassword": "NewPass@99!"
+}
+
+# =============================================================================
+# PART 2: USER MANAGEMENT
+# =============================================================================
+
+### 2.1 Create a new Staff user
+# @name createStaff
+POST {{baseUrl}}/api/users
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "firstName":    "Jane",
+  "lastName":     "Doe",
+  "email":        "jane.doe@university.edu",
+  "universityId": "STF-2024-001",
+  "password":     "StaffPass@1!",
+  "role":         "Staff",
+  "department":   "Facilities"
+}
+
+###
+@newUserId = {{createStaff.response.body.$.id}}
+
+### 2.2 List users (Paginated)
+GET {{baseUrl}}/api/users?page=1&pageSize=10
+Authorization: Bearer {{accessToken}}
+
+### 2.3 Get specific user by ID
+GET {{baseUrl}}/api/users/{{newUserId}}
+Authorization: Bearer {{accessToken}}
+
+### 2.4 Suspend a user
+PATCH {{baseUrl}}/api/users/{{newUserId}}/status
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "status": "Suspended"
+}
+
+### 2.5 Reactivate a user
+PATCH {{baseUrl}}/api/users/{{newUserId}}/status
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "status": "Active"
+}
+
+# =============================================================================
+# PART 3: CAMPUSES MODULE
+# =============================================================================
+
+### 3.1 Create Campus
+# @name createCampus
+POST {{baseUrl}}/api/campuses
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "name": "Main Campus",
+  "code": "MAIN",
+  "timeZoneId": "UTC",
+  "description": "Primary university grounds",
+  "address": "100 University Ave, Cityville"
+}
+
+###
+@campusId = {{createCampus.response.body.$.id}}
+
+### 3.2 Get All Campuses (Paginated)
+GET {{baseUrl}}/api/campuses?page=1&pageSize=20
+Authorization: Bearer {{accessToken}}
+
+### 3.3 Get Campus By ID
+GET {{baseUrl}}/api/campuses/0193165b-610b-74b8-8386-a2bc6642d991
+Authorization: Bearer {{accessToken}}
+
+### 3.4 Update Campus
+PUT {{baseUrl}}/api/campuses/0193165b-610b-74b8-8386-a2bc6642d991
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "name": "Main Campus - North Wing",
+  "code": "MAIN",
+  "timeZoneId": "UTC",
+  "description": "Updated description",
+  "address": "100 University Ave, Cityville"
+}
+
+### 3.5 Deactivate Campus
+PATCH {{baseUrl}}/api/campuses/0193165b-610b-74b8-8386-a2bc6642d991/deactivate
+Authorization: Bearer {{accessToken}}
+
+### 3.6 Activate Campus
+PATCH {{baseUrl}}/api/campuses/0193165b-610b-74b8-8386-a2bc6642d991/activate
+Authorization: Bearer {{accessToken}}
+
+# =============================================================================
+# PART 4: BUILDINGS MODULE
+# =============================================================================
+
+### 4.1 Create Building
+# @name createBuilding
+POST {{baseUrl}}/api/buildings
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "campusId": "0193165b-610b-74b8-8386-a2bc6642d991",
+  "name": "Engineering Hall",
+  "code": "ENG",
+  "description": "Faculty of Engineering",
+  "location": "North Quad",
+  "latitude": 30.0444,
+  "longitude": 31.2357
+}
+
+###
+@buildingId = {{createBuilding.response.body.$.id}}
+
+### 4.2 Get Buildings By Campus
+GET {{baseUrl}}/api/buildings?campusId=0193165b-610b-74b8-8386-a2bc6642d991&page=1&pageSize=20
+Authorization: Bearer {{accessToken}}
+
+### 4.3 Get Building By ID
+GET {{baseUrl}}/api/buildings/0193165b-610b-74b8-8386-a2bc6642d992
+Authorization: Bearer {{accessToken}}
+
+### 4.4 Update Building
+PUT {{baseUrl}}/api/buildings/0193165b-610b-74b8-8386-a2bc6642d992
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "name": "Engineering Hall - Block A",
+  "code": "ENG",
+  "description": "Main engineering classrooms",
+  "location": "North Quad, East Entrance",
+  "latitude": 30.0445,
+  "longitude": 31.2358
+}
+
+### 4.5 Deactivate Building
+PATCH {{baseUrl}}/api/buildings/0193165b-610b-74b8-8386-a2bc6642d992/deactivate
+Authorization: Bearer {{accessToken}}
+
+### 4.6 Activate Building
+PATCH {{baseUrl}}/api/buildings/0193165b-610b-74b8-8386-a2bc6642d992/activate
+Authorization: Bearer {{accessToken}}
+
+# =============================================================================
+# PART 5: CATEGORIES MODULE
+# =============================================================================
+
+### 5.1 Create Category
+# @name createCategory
+POST {{baseUrl}}/api/categories
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "name": "Electrical",
+  "description": "Wiring, lights, outlets, and power supplies",
+  "defaultPriority": 2
+}
+
+###
+@categoryId = {{createCategory.response.body.$.id}}
+
+### 5.2 Get All Categories
+GET {{baseUrl}}/api/categories?page=1&pageSize=20
+Authorization: Bearer {{accessToken}}
+
+### 5.3 Get Category By ID
+GET {{baseUrl}}/api/categories/0193165b-610b-74b8-8386-a2bc6642d993
+Authorization: Bearer {{accessToken}}
+
+### 5.4 Update Category
+PUT {{baseUrl}}/api/categories/0193165b-610b-74b8-8386-a2bc6642d993
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "name": "Electrical & Power",
+  "description": "High and low voltage issues",
+  "defaultPriority": 3
+}
+
+### 5.5 Add Required Skill to Category
+POST {{baseUrl}}/api/categories/0193165b-610b-74b8-8386-a2bc6642d993/skills
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+"0193165b-610b-74b8-8386-a2bc6642d994"
+
+### 5.6 Remove Required Skill from Category
+DELETE {{baseUrl}}/api/categories/0193165b-610b-74b8-8386-a2bc6642d993/skills/0193165b-610b-74b8-8386-a2bc6642d994
+Authorization: Bearer {{accessToken}}
+
+# =============================================================================
+# PART 6: SKILLS MODULE
+# =============================================================================
+
+### 6.1 Create Skill
+# @name createSkill
+POST {{baseUrl}}/api/skills
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "name": "High Voltage Electrical Repair",
+  "description": "Certified for 3-phase and circuit breaker panels"
+}
+
+###
+@skillId = {{createSkill.response.body.$.id}}
+
+### 6.2 Get All Skills
+GET {{baseUrl}}/api/skills?page=1&pageSize=20
+Authorization: Bearer {{accessToken}}
+
+### 6.3 Get Skill By ID
+GET {{baseUrl}}/api/skills/0193165b-610b-74b8-8386-a2bc6642d994
+Authorization: Bearer {{accessToken}}
+
+### 6.4 Update Skill
+PUT {{baseUrl}}/api/skills/0193165b-610b-74b8-8386-a2bc6642d994
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "name": "High & Medium Voltage Electrical",
+  "description": "Updated certification requirement"
+}
+
+### 6.5 Deactivate Skill
+PATCH {{baseUrl}}/api/skills/0193165b-610b-74b8-8386-a2bc6642d994/deactivate
+Authorization: Bearer {{accessToken}}
+
+# =============================================================================
+# PART 7: TECHNICIANS MODULE
+# =============================================================================
+
+### 7.1 Create Technician Profile
+# @name createTechProfile
+POST {{baseUrl}}/api/technicians
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "userId": "0193165b-610b-74b8-8386-a2bc6642d995",
+  "employeeIdentifier": "TECH-101",
+  "description": "Master Electrician with 10 years campus experience"
+}
+
+###
+@techId = {{createTechProfile.response.body.$.id}}
+
+### 7.2 Get All Technicians
+GET {{baseUrl}}/api/technicians?page=1&pageSize=20
+Authorization: Bearer {{accessToken}}
+
+### 7.3 Get Technician By ID
+GET {{baseUrl}}/api/technicians/0193165b-610b-74b8-8386-a2bc6642d996
+Authorization: Bearer {{accessToken}}
+
+### 7.4 Assign Skill to Technician
+POST {{baseUrl}}/api/technicians/0193165b-610b-74b8-8386-a2bc6642d996/skills
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "skillId": "0193165b-610b-74b8-8386-a2bc6642d994"
+}
+
+### 7.5 Authorize Campus for Technician
+POST {{baseUrl}}/api/technicians/0193165b-610b-74b8-8386-a2bc6642d996/campus-authorizations
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "campusId": "0193165b-610b-74b8-8386-a2bc6642d991"
+}
+
+### 7.6 Revoke Campus Authorization
+DELETE {{baseUrl}}/api/technicians/0193165b-610b-74b8-8386-a2bc6642d996/campus-authorizations/0193165b-610b-74b8-8386-a2bc6642d991
+Authorization: Bearer {{accessToken}}
+
+# =============================================================================
+# PART 8: TICKETS MODULE
+# =============================================================================
+
+### 8.1 Submit a Ticket
+# @name submitTicket
+POST {{baseUrl}}/api/tickets
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "title": "Water leak in ceiling",
+  "description": "Water dripping near the projector in room 302",
+  "campusId": "0193165b-610b-74b8-8386-a2bc6642d991",
+  "buildingId": "0193165b-610b-74b8-8386-a2bc6642d992",
+  "room": "Room 302",
+  "categoryId": "0193165b-610b-74b8-8386-a2bc6642d993",
+  "priority": 3
+}
+
+###
+@ticketId = {{submitTicket.response.body.$.id}}
+
+### 8.2 Get Tickets (Paginated)
+GET {{baseUrl}}/api/tickets?page=1&pageSize=20
+Authorization: Bearer {{accessToken}}
+
+### 8.3 Get Ticket By ID
+GET {{baseUrl}}/api/tickets/0193165b-610b-74b8-8386-a2bc6642d997
+Authorization: Bearer {{accessToken}}
+
+### 8.4 Update Ticket By Reporter
+PUT {{baseUrl}}/api/tickets/0193165b-610b-74b8-8386-a2bc6642d997
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "title": "Severe water leak in ceiling",
+  "description": "Water leak is now dripping heavily onto equipment",
+  "campusId": "0193165b-610b-74b8-8386-a2bc6642d991",
+  "buildingId": "0193165b-610b-74b8-8386-a2bc6642d992",
+  "room": "Room 302",
+  "categoryId": "0193165b-610b-74b8-8386-a2bc6642d993"
+}
+
+### 8.5 Approve Ticket (Admin)
+POST {{baseUrl}}/api/tickets/0193165b-610b-74b8-8386-a2bc6642d997/approve
+Authorization: Bearer {{accessToken}}
+
+### 8.6 Reject Ticket (Admin)
+POST {{baseUrl}}/api/tickets/0193165b-610b-74b8-8386-a2bc6642d997/reject
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "reason": "Duplicate report already under repair"
+}
+
+### 8.7 Change Priority (Admin)
+PATCH {{baseUrl}}/api/tickets/0193165b-610b-74b8-8386-a2bc6642d997/priority
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "priority": 4,
+  "reason": "Escalated due to equipment damage risk"
+}
+
+### 8.8 Get Admin Triage Queue
+GET {{baseUrl}}/api/tickets/admin-queue?page=1&pageSize=20&status=1
+Authorization: Bearer {{accessToken}}
+
+### 8.9 Get Possible Duplicates (Admin)
+GET {{baseUrl}}/api/tickets/0193165b-610b-74b8-8386-a2bc6642d997/possible-duplicates
+Authorization: Bearer {{accessToken}}
+
+### 8.10 Confirm Duplicate (Admin)
+POST {{baseUrl}}/api/tickets/0193165b-610b-74b8-8386-a2bc6642d997/duplicates/confirm
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "canonicalTicketId": "0193165b-610b-74b8-8386-a2bc6642d991",
+  "reason": "Same pipe leak reported earlier"
+}
+
+### 8.11 Dismiss Duplicate (Admin)
+POST {{baseUrl}}/api/tickets/0193165b-610b-74b8-8386-a2bc6642d997/duplicates/dismiss
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "candidateTicketId": "0193165b-610b-74b8-8386-a2bc6642d991",
+  "reason": "Different fixtures in same room"
+}
+
+### 8.12 Submit Reopen Request (Reporter)
+POST {{baseUrl}}/api/tickets/0193165b-610b-74b8-8386-a2bc6642d997/reopen-requests
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "reason": "Leak recurred this morning"
+}
+
+### 8.13 Approve Reopening (Admin)
+POST {{baseUrl}}/api/tickets/0193165b-610b-74b8-8386-a2bc6642d997/reopen
+Authorization: Bearer {{accessToken}}
+
+### 8.14 Get Ticket History Timeline
+GET {{baseUrl}}/api/tickets/0193165b-610b-74b8-8386-a2bc6642d997/history
+Authorization: Bearer {{accessToken}}
+
+### 8.15 Get My Reported Tickets
+GET {{baseUrl}}/api/tickets/mine?page=1&pageSize=20
+Authorization: Bearer {{accessToken}}
+
+### 8.10 Add Comment to Ticket
+# @name addComment
+POST {{baseUrl}}/api/tickets/0193165b-610b-74b8-8386-a2bc6642d997/comments
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "content": "Water leak is spreading towards the electrical panel.",
+  "visibility": 1
+}
+
+### 8.11 Get Ticket Comments (Visibility-filtered)
+GET {{baseUrl}}/api/tickets/0193165b-610b-74b8-8386-a2bc6642d997/comments
+Authorization: Bearer {{accessToken}}
+
+### 8.12 Get Ticket Attachments
+GET {{baseUrl}}/api/tickets/0193165b-610b-74b8-8386-a2bc6642d997/attachments
+Authorization: Bearer {{accessToken}}
+
+### 8.13 Download Ticket Attachment
+GET {{baseUrl}}/api/tickets/attachments/0193165b-610b-74b8-8386-a2bc6642d998/download
+Authorization: Bearer {{accessToken}}
+
+# =============================================================================
+# PART 9: USER CAMPUS ACCESS MODULE
+# =============================================================================
+
+### 9.1 Grant User Campus Access
+# @name grantAccess
+POST {{baseUrl}}/api/user-campus-access
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "userId": "0193165b-610b-74b8-8386-a2bc6642d998",
+  "campusId": "0193165b-610b-74b8-8386-a2bc6642d991",
+  "accessType": 2
+}
+
+###
+@accessId = {{grantAccess.response.body.$.id}}
+
+### 9.2 Get Campus Access By User
+GET {{baseUrl}}/api/user-campus-access?userId=0193165b-610b-74b8-8386-a2bc6642d998&page=1&pageSize=20
+Authorization: Bearer {{accessToken}}
+
+### 9.3 Revoke Campus Access
+POST {{baseUrl}}/api/user-campus-access/0193165b-610b-74b8-8386-a2bc6642d999/revoke
+Authorization: Bearer {{accessToken}}
+
+### 9.4 Reactivate Campus Access
+POST {{baseUrl}}/api/user-campus-access/0193165b-610b-74b8-8386-a2bc6642d999/reactivate
+Authorization: Bearer {{accessToken}}
+
+# =============================================================================
+# PART 10: ERROR HANDLING & RFC 7807 PROBLEMDETAILS VERIFICATION
+# =============================================================================
+
+### 10.1 Test 401 Unauthorized (Hit any protected endpoint without Bearer token)
+GET {{baseUrl}}/api/campuses
+
+### 10.2 Test 400 Bad Request on invalid format (Non-GUID string in GUID route param)
+GET {{baseUrl}}/api/campuses/not-a-valid-guid
+Authorization: Bearer {{accessToken}}
+
+### 10.3 Test 500 / Global Exception Handler (Triggers stub NotImplementedException)
+# Notice response is RFC 7807 problem+json
+GET {{baseUrl}}/api/campuses?page=1&pageSize=10
+Authorization: Bearer {{accessToken}}
+
+# =============================================================================
+# PART 11: PHASE 4 TECHNICIAN MANAGEMENT, RECOMMENDATION & ASSIGNMENT
+# =============================================================================
+
+### 11.1 Create Skill (Admin)
+# @name createSkill
+POST {{baseUrl}}/api/skills
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "name": "Plumbing",
+  "description": "Pipe, drain, and plumbing fixture repairs"
+}
+
+###
+@skillId = {{createSkill.response.body.$.id}}
+
+### 11.2 List Skills
+GET {{baseUrl}}/api/skills?page=1&pageSize=20
+Authorization: Bearer {{accessToken}}
+
+### 11.3 Create Technician Profile (Admin)
+# @name createTechProfile
+POST {{baseUrl}}/api/technicians
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "userId": "0193165b-610b-74b8-8386-a2bc6642d998",
+  "employeeIdentifier": "TECH-001",
+  "description": "Certified Master Plumber"
+}
+
+###
+@techProfileId = {{createTechProfile.response.body.$.id}}
+
+### 11.4 Assign Skill to Technician
+POST {{baseUrl}}/api/technicians/{{techProfileId}}/skills
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "skillId": "{{skillId}}"
+}
+
+### 11.5 Authorize Technician for Campus
+POST {{baseUrl}}/api/technicians/{{techProfileId}}/campus-authorizations
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "campusId": "0193165b-610b-74b8-8386-a2bc6642d991",
+  "reason": "Primary campus assignment"
+}
+
+### 11.6 Get Technician Details
+GET {{baseUrl}}/api/technicians/{{techProfileId}}
+Authorization: Bearer {{accessToken}}
+
+### 11.7 Get Recommended Technicians for Approved Ticket
+GET {{baseUrl}}/api/tickets/0193165b-610b-74b8-8386-a2bc6642d997/recommended-technicians
+Authorization: Bearer {{accessToken}}
+
+### 11.8 Assign Technician to Ticket (Admin)
+POST {{baseUrl}}/api/tickets/0193165b-610b-74b8-8386-a2bc6642d997/assign
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "technicianProfileId": "{{techProfileId}}",
+  "assignmentReason": "Assigned based on plumbing skill match and low workload"
+}
+
+### 11.9 Reassign Technician to Ticket (Admin)
+POST {{baseUrl}}/api/tickets/0193165b-610b-74b8-8386-a2bc6642d997/reassign
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "newTechnicianProfileId": "0193165b-610b-74b8-8386-a2bc6642d999",
+  "reassignmentReason": "Original technician called away for campus emergency"
+}
+
+### 11.10 Get Ticket Assignment History
+GET {{baseUrl}}/api/tickets/0193165b-610b-74b8-8386-a2bc6642d997/assignments
+Authorization: Bearer {{accessToken}}
+
+# =============================================================================
+# PART 12: MAINTENANCE EXECUTION & VERIFICATION (PHASE 5)
+# =============================================================================
+
+### 12.0 Login as Technician (Obtain Technician Access Token)
+# @name loginTechnician
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{techEmail}}",
+  "password": "{{techPass}}"
+}
+
+###
+@technicianAccessToken = {{loginTechnician.response.body.$.accessToken}}
+
+### 12.1 Get Current Technician Assignments Dashboard (Technician)
+GET {{baseUrl}}/api/technicians/me/assignments
+Authorization: Bearer {{technicianAccessToken}}
+
+### 12.2 Start Work on Assigned Ticket (Technician)
+POST {{baseUrl}}/api/tickets/0193165b-610b-74b8-8386-a2bc6642d997/start-work
+Authorization: Bearer {{technicianAccessToken}}
+
+### 12.3 Place Work On Hold (Technician - Mandatory Reason)
+POST {{baseUrl}}/api/tickets/0193165b-610b-74b8-8386-a2bc6642d997/hold
+Content-Type: application/json
+Authorization: Bearer {{technicianAccessToken}}
+
+{
+  "reason": "Waiting for replacement HVAC valve from central warehouse"
+}
+
+### 12.4 Resume Work (Technician)
+POST {{baseUrl}}/api/tickets/0193165b-610b-74b8-8386-a2bc6642d997/resume
+Authorization: Bearer {{technicianAccessToken}}
+
+### 12.5 Add Work Log Entry (Technician)
+POST {{baseUrl}}/api/tickets/0193165b-610b-74b8-8386-a2bc6642d997/work-logs
+Content-Type: application/json
+Authorization: Bearer {{technicianAccessToken}}
+
+{
+  "description": "Replaced valve and performed pressure leak test on north line",
+  "timeSpentMinutes": 90
+}
+
+### 12.6 Get Work Logs for Ticket
+GET {{baseUrl}}/api/tickets/0193165b-610b-74b8-8386-a2bc6642d997/work-logs
+Authorization: Bearer {{accessToken}}
+
+### 12.7 Submit Repair Completion (Technician - Does NOT Resolve Ticket)
+# @name submitCompletion
+POST {{baseUrl}}/api/tickets/0193165b-610b-74b8-8386-a2bc6642d997/completions
+Content-Type: application/json
+Authorization: Bearer {{technicianAccessToken}}
+
+{
+  "completionNotes": "Replaced faulty valve and verified zero leaks at 60 PSI.",
+  "attachmentIds": [
+    "0193165b-610b-74b8-8386-a2bc6642d99a"
+  ]
+}
+
+###
+@completionId = {{submitCompletion.response.body.$.id}}
+
+### 12.8 Get Completion Submission Records
+GET {{baseUrl}}/api/tickets/0193165b-610b-74b8-8386-a2bc6642d997/completions
+Authorization: Bearer {{accessToken}}
+
+### 12.9 Return Work For Rework (Admin Rejection)
+POST {{baseUrl}}/api/tickets/0193165b-610b-74b8-8386-a2bc6642d997/completions/{{completionId}}/return-for-rework
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "rejectionReason": "Slight drip observed at secondary coupling; needs tightening."
+}
+
+### 12.10 Verify and Approve Completion (Admin - Resolves Ticket via Two-Person Rule)
+POST {{baseUrl}}/api/tickets/0193165b-610b-74b8-8386-a2bc6642d997/completions/{{completionId}}/verify
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "notes": "Work inspected in person; no leaks, pressure nominal."
+}
+
+### 12.11 Reopen Resolved Ticket (Admin - Preserves ResolvedAtUtc History)
+POST {{baseUrl}}/api/tickets/0193165b-610b-74b8-8386-a2bc6642d997/reopen
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "reason": "Coupling began leaking again 24 hours after verification."
+}

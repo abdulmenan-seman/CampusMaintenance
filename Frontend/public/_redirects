@@ -1,0 +1,3 @@
+/api/*   https://fixmycampus-api-6j2v.onrender.com/api/:splat   200!
+/hubs/*  https://fixmycampus-api-6j2v.onrender.com/hubs/:splat  200!
+/*       /index.html                                            200

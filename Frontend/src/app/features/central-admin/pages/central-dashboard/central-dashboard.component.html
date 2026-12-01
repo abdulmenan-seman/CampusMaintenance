@@ -1,0 +1,141 @@
+<div class="central-dash">
+  <header class="central-dash__header">
+    <div class="header-titles">
+      <span class="badge-role">Central Administration</span>
+      <h1 class="header-titles__title">Institutional Operations & SLA Intelligence</h1>
+      <p class="header-titles__subtitle">
+        Cross-campus oversight, compliance monitoring, and central dispatch analytics
+      </p>
+    </div>
+    <div class="header-actions">
+      <a routerLink="/central-admin/escalations" class="btn btn--danger">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/>
+          <line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+        Escalation Queue
+      </a>
+      <a routerLink="/central-admin/technicians" class="btn btn--outline">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+        Technicians Roster
+      </a>
+      <a routerLink="/central-admin/reports" [queryParams]="{ tab: 'campuses' }" class="btn btn--outline">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 3v18h18"/>
+          <path d="m19 9-5 5-4-4-3 3"/>
+        </svg>
+        Campus Benchmarks
+      </a>
+      <a routerLink="/central-admin/reports" class="btn btn--outline">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 20V10M12 20V4M6 20v-6"/>
+        </svg>
+        Institutional Reports
+      </a>
+    </div>
+  </header>
+
+  @if (isLoading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Gathering cross-campus metrics...</p>
+    </div>
+  } @else if (errorMessage()) {
+    <div class="error-banner">
+      <p>{{ errorMessage() }}</p>
+      <button class="btn btn--outline btn--sm" (click)="loadDashboard()">Retry</button>
+    </div>
+  } @else if (dashboard(); as d) {
+    <!-- KPI Row -->
+    <section class="kpi-grid">
+      <a routerLink="/central-admin/tickets" class="kpi-card kpi-card--interactive" title="View all institutional tickets">
+        <span class="kpi-card__label">Total Institutional Tickets</span>
+        <span class="kpi-card__value">{{ d.totalTickets | number }}</span>
+        <span class="kpi-card__meta">Across all registered campuses →</span>
+      </a>
+
+      <a routerLink="/central-admin/escalations" class="kpi-card kpi-card--danger kpi-card--interactive" title="View active SLA breaches and escalations">
+        <span class="kpi-card__label">Active SLA Breaches</span>
+        <span class="kpi-card__value">{{ d.totalSlaBreaches | number }}</span>
+        <span class="kpi-card__meta">Overdue resolution target →</span>
+      </a>
+
+      <a routerLink="/central-admin/technicians" class="kpi-card kpi-card--info kpi-card--interactive" title="View active technicians roster">
+        <span class="kpi-card__label">Active Field Technicians</span>
+        <span class="kpi-card__value">{{ d.totalActiveTechnicians | number }}</span>
+        <span class="kpi-card__meta">Currently deployed across campuses →</span>
+      </a>
+    </section>
+
+    <!-- Campus Breakdown & Distributions -->
+    <div class="analytics-grid">
+      <!-- Campus Distribution -->
+      <section class="panel">
+        <h2 class="panel__title">Tickets by Campus Location</h2>
+        <div class="distribution-list">
+          @for (c of campusEntries; track c.name) {
+            <a
+              class="dist-row dist-row--interactive"
+              [routerLink]="['/central-admin/tickets']"
+              [queryParams]="getCampusId(c.name) ? { campusId: getCampusId(c.name) } : null"
+              title="View tickets for {{ c.name }}"
+            >
+              <span class="dist-row__name">{{ c.name }}</span>
+              <div class="dist-row__bar-wrap">
+                <div
+                  class="dist-row__bar"
+                  [style.width.%]="d.totalTickets > 0 ? (c.count / d.totalTickets) * 100 : 0"
+                ></div>
+              </div>
+              <span class="dist-row__count">{{ c.count }}</span>
+            </a>
+          } @empty {
+            <p class="empty-text">No tickets recorded per campus yet.</p>
+          }
+        </div>
+      </section>
+
+      <!-- Priority Distribution -->
+      <section class="panel">
+        <h2 class="panel__title">Urgency & Priority Breakdown</h2>
+        <div class="distribution-list">
+          @for (p of priorityEntries; track p.priority) {
+            <div class="dist-row">
+              <span class="dist-row__name badge badge--priority-{{ p.priority | lowercase }}">{{ p.priority }}</span>
+              <div class="dist-row__bar-wrap">
+                <div
+                  class="dist-row__bar dist-row__bar--{{ p.priority | lowercase }}"
+                  [style.width.%]="d.totalTickets > 0 ? (p.count / d.totalTickets) * 100 : 0"
+                ></div>
+              </div>
+              <span class="dist-row__count">{{ p.count }}</span>
+            </div>
+          } @empty {
+            <p class="empty-text">No priority data available.</p>
+          }
+        </div>
+      </section>
+
+      <!-- Lifecycle Status Distribution -->
+      <section class="panel panel--full">
+        <h2 class="panel__title">Institutional Workflow Status</h2>
+        <div class="status-chips">
+          @for (s of statusEntries; track s.status) {
+            <div class="status-chip">
+              <span class="status-chip__name">{{ s.status }}</span>
+              <span class="status-chip__badge">{{ s.count }}</span>
+            </div>
+          } @empty {
+            <p class="empty-text">No tickets in lifecycle.</p>
+          }
+        </div>
+      </section>
+    </div>
+  }
+</div>

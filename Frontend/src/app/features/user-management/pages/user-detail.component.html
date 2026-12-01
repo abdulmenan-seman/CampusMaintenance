@@ -1,0 +1,400 @@
+<section class="page">
+  <div class="top-nav-bar">
+    <a class="back-link" routerLink="/system-admin/users">
+      <span aria-hidden="true">←</span> Back to User Directory
+    </a>
+    <div class="top-nav-actions">
+      <a class="secondary-link" routerLink="/system-admin/campus-access" [queryParams]="{ userId: user()?.id }">
+        Open in Campus Access Matrix →
+      </a>
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert alert--error" role="alert">
+      <span>{{ errorMessage() }}</span>
+      <button type="button" aria-label="Dismiss" (click)="errorMessage.set('')">×</button>
+    </div>
+  }
+  @if (successMessage()) {
+    <div class="alert alert--success" role="status">
+      <span>{{ successMessage() }}</span>
+      <button type="button" aria-label="Dismiss" (click)="successMessage.set('')">×</button>
+    </div>
+  }
+
+  @if (isLoading()) {
+    <div class="loading-card" aria-label="Loading user profile">
+      <span class="skeleton skeleton--title"></span>
+      <span class="skeleton skeleton--line"></span>
+      <span class="skeleton skeleton--line"></span>
+    </div>
+  } @else if (user(); as account) {
+    <!-- Main User Profile Header Card -->
+    <header class="user-hero-card">
+      <div class="user-hero-card__main">
+        <div class="user-avatar-lg">
+          {{ account.firstName.slice(0, 1) }}{{ account.lastName.slice(0, 1) }}
+        </div>
+        <div class="user-hero-meta">
+          <div class="user-name-row">
+            <h1>{{ account.firstName }} {{ account.lastName }}</h1>
+            <span class="status-pill" [class]="'status-pill--' + statusLabel(account.accountStatus).toLowerCase()">
+              <span class="status-dot"></span> {{ statusLabel(account.accountStatus) }}
+            </span>
+            @if (account.roles.includes('SystemAdmin')) {
+              <span class="protected-badge" title="Protected System Administrator">🔒 Root Admin</span>
+            }
+          </div>
+          <p class="user-email">{{ account.email }}</p>
+          <div class="user-badges-row">
+            <span class="meta-tag">
+              <strong>University ID:</strong> <code>{{ account.universityId }}</code>
+            </span>
+            <span class="meta-tag">
+              <strong>Department:</strong> {{ account.department || 'General' }}
+            </span>
+            <span class="meta-tag">
+              <strong>Created:</strong> {{ account.createdAt | date: 'MMM d, y' }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="user-guid-box">
+        <span class="guid-label">User GUID:</span>
+        <code class="guid-val">{{ account.id }}</code>
+        <button type="button" class="copy-btn" (click)="copyUserId(account.id)" title="Copy GUID">
+          {{ copied() ? '✓ Copied' : 'Copy ID' }}
+        </button>
+      </div>
+    </header>
+
+    <div class="detail-grid">
+      <!-- Section 1: Account Access & Status Control -->
+      <section class="detail-card">
+        <div class="card-heading">
+          <div>
+            <h2>Account Status & Sign-in Access</h2>
+            <p>Control whether this account can authenticate to web and mobile portals.</p>
+          </div>
+          <span class="card-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="8.5" />
+              <path d="M12 7v5l3 2" />
+            </svg>
+          </span>
+        </div>
+
+        <div class="status-management-body">
+          @if (account.roles.includes('SystemAdmin')) {
+            <div class="info-callout info-callout--purple">
+              <span class="callout-icon">🔒</span>
+              <div>
+                <strong>SystemAdmin Protection Active</strong>
+                <p>SystemAdmin account access status is protected by platform invariants and cannot be altered.</p>
+              </div>
+            </div>
+          } @else {
+            <div class="status-edit-row">
+              <label class="field-label" for="account-status">Current Status</label>
+              <select
+                id="account-status"
+                class="status-dropdown"
+                [value]="statusLabel(account.accountStatus)"
+                [disabled]="isSaving()"
+                (change)="updateStatus($event)"
+              >
+                @for (status of statuses; track status) {
+                  <option [value]="status">{{ status }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="status-guide">
+              <div class="guide-item" [class.guide-item--active]="statusLabel(account.accountStatus) === 'Active'">
+                <span class="guide-dot guide-dot--green"></span>
+                <div>
+                  <strong>Active</strong>
+                  <p>{{ statusDescriptions['Active'].detail }}</p>
+                </div>
+              </div>
+              <div class="guide-item" [class.guide-item--active]="statusLabel(account.accountStatus) === 'Suspended'">
+                <span class="guide-dot guide-dot--amber"></span>
+                <div>
+                  <strong>Suspended</strong>
+                  <p>{{ statusDescriptions['Suspended'].detail }}</p>
+                </div>
+              </div>
+              <div class="guide-item" [class.guide-item--active]="statusLabel(account.accountStatus) === 'Deactivated'">
+                <span class="guide-dot guide-dot--red"></span>
+                <div>
+                  <strong>Deactivated</strong>
+                  <p>{{ statusDescriptions['Deactivated'].detail }}</p>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+
+      <!-- Section 2: Roles & Permissions Governance -->
+      <section class="detail-card">
+        <div class="card-heading">
+          <div>
+            <h2>Assigned Roles & Capability Scopes</h2>
+            <p>Assigned roles grant capabilities across the FixMyCampus ecosystem.</p>
+          </div>
+          <span class="card-icon card-icon--violet" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 3 19 6v5c0 4.7-3 8-7 10-4-2-7-5.3-7-10V6l7-3Z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+          </span>
+        </div>
+
+        <div class="roles-body">
+          <div class="assigned-roles-grid">
+            @for (role of account.roles; track role) {
+              <div class="role-scope-card" [class]="roleClass(role)">
+                <div class="role-scope-header">
+                  <span class="role-title">{{ roleDetails[role]?.title || role }}</span>
+                  <span class="role-scope-badge">{{ roleDetails[role]?.scope || 'Scoped' }}</span>
+                  @if (role !== 'SystemAdmin') {
+                    <button
+                      type="button"
+                      class="role-remove-btn"
+                      [disabled]="isSaving()"
+                      [attr.aria-label]="'Remove ' + role + ' role'"
+                      (click)="removeRole(role)"
+                      title="Remove role"
+                    >×</button>
+                  }
+                </div>
+                <p class="role-desc">{{ roleDetails[role]?.description || 'Granted access role.' }}</p>
+              </div>
+            } @empty {
+              <p class="no-roles-hint">No operational roles are currently assigned to this account.</p>
+            }
+          </div>
+
+          <div class="add-role-box">
+            <label class="field-label" for="add-role-select">Assign Additional Role</label>
+            <div class="add-role-controls">
+              <select
+                id="add-role-select"
+                [value]="selectedRole()"
+                [disabled]="isSaving()"
+                (change)="selectedRole.set($any($event.target).value)"
+              >
+                @for (role of availableRoles; track role) {
+                  <option [value]="role">{{ roleDetails[role]?.title || role }} ({{ role }})</option>
+                }
+              </select>
+              <button
+                class="primary-button"
+                type="button"
+                [disabled]="isSaving() || account.roles.includes(selectedRole())"
+                (click)="addRole()"
+              >
+                {{ isSaving() ? 'Assigning…' : '+ Assign Role' }}
+              </button>
+            </div>
+            <p class="role-security-hint">
+              ℹ️ SystemAdmin role is protected. CentralAdmin assignment requires SystemAdmin authorization.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 3: Campus Affiliations & Operational Authorizations -->
+      <section class="detail-card">
+        <div class="card-heading">
+          <div>
+            <h2>Campus Access Authorizations (§15.6)</h2>
+            <p>Campuses where this user has administrator or staff privileges.</p>
+          </div>
+          <span class="card-icon card-icon--blue" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+          </span>
+        </div>
+
+        <div class="campus-access-body">
+          @if (isLoadingCampusAccess()) {
+            <p class="loading-hint">Loading campus access permissions...</p>
+          } @else if (campusAccess().length === 0) {
+            <div class="empty-campus-hint">
+              <p>
+                @if (account.roles.includes('CampusAdmin')) {
+                  ⚠️ <strong>Unassigned Campus Admin:</strong> This administrator has no authorized campus. They cannot view or triage tickets until a campus is assigned.
+                } @else {
+                  This account has default reporter access without designated campus administrative rights.
+                }
+              </p>
+              <a
+                class="manage-btn"
+                routerLink="/system-admin/campus-access"
+                [queryParams]="{ userId: account.id }"
+              >
+                Assign Campus in Access Matrix →
+              </a>
+            </div>
+          } @else {
+            <div class="campus-badges-list">
+              @for (access of campusAccess(); track access.id) {
+                <div class="campus-access-card">
+                  <div class="campus-info">
+                    <strong>{{ access.campusName || 'Designated Campus' }}</strong>
+                    <span class="campus-code-tag">{{ access.campusCode || 'CAMPUS' }}</span>
+                  </div>
+                  <span class="access-type-pill">
+                    {{ accessTypeLabel(access.accessType) }}
+                  </span>
+                </div>
+              }
+            </div>
+            <div class="access-footer-action">
+              <a
+                class="secondary-link"
+                routerLink="/system-admin/campus-access"
+                [queryParams]="{ userId: account.id }"
+              >
+                Modify permissions in Campus Access Matrix →
+              </a>
+            </div>
+          }
+        </div>
+      </section>
+
+      <!-- Section 4: Technician Qualifications & Trade Authorizations (§4.10, §4.11, §3.3) -->
+      @if (account.roles.includes('Technician')) {
+        <section class="detail-card technician-card">
+          <div class="card-heading">
+            <div>
+              <h2>Technician Trade Skills & Service Dispatch Campuses</h2>
+              <p>Matched against ticket categories and locations for smart automated dispatch.</p>
+            </div>
+            <span class="card-icon card-icon--emerald" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+              </svg>
+            </span>
+          </div>
+
+          @if (isLoadingTech()) {
+            <p class="loading-hint">Loading technician profile...</p>
+          } @else if (!techProfile()) {
+            <div class="tech-uninitialized">
+              <p>No technician profile record exists for this account.</p>
+              <button
+                type="button"
+                class="primary-button"
+                [disabled]="isSavingTech()"
+                (click)="initializeTechProfile()"
+              >
+                {{ isSavingTech() ? 'Initializing...' : 'Initialize Technician Profile' }}
+              </button>
+            </div>
+          } @else {
+            <!-- Trade Skills Sub-section -->
+            <div class="tech-sub-section">
+              <div class="sub-header">
+                <h3>Trade Skills & Qualifications (§4.11)</h3>
+                <span class="badge-count">{{ assignedSkills.length }} Assigned</span>
+              </div>
+              <p class="sub-hint">Required for recommendation matching against ticket categories (HVAC, Electrical, Plumbing, etc.).</p>
+
+              <div class="chips-list">
+                @for (skill of assignedSkills; track skill.id) {
+                  <span class="qualification-chip">
+                    {{ skill.name }}
+                    <button
+                      type="button"
+                      [disabled]="isSavingTech()"
+                      [attr.aria-label]="'Remove ' + skill.name"
+                      (click)="removeSkill(skill.id)"
+                    >×</button>
+                  </span>
+                } @empty {
+                  <p class="empty-chips-hint">⚠️ No trade skills assigned yet. This technician will not receive category recommendations.</p>
+                }
+              </div>
+
+              <div class="action-row">
+                <select
+                  [value]="selectedSkillToAdd()"
+                  [disabled]="isSavingTech() || unassignedSkills.length === 0"
+                  (change)="selectedSkillToAdd.set($any($event.target).value)"
+                >
+                  <option value="" disabled selected>-- Select Skill to Assign --</option>
+                  @for (skill of unassignedSkills; track skill.id) {
+                    <option [value]="skill.id">{{ skill.name }}</option>
+                  }
+                </select>
+                <button
+                  type="button"
+                  class="primary-button btn-sm"
+                  [disabled]="isSavingTech() || !selectedSkillToAdd()"
+                  (click)="assignSkill()"
+                >
+                  + Assign Skill
+                </button>
+              </div>
+            </div>
+
+            <!-- Campus Authorizations Sub-section -->
+            <div class="tech-sub-section">
+              <div class="sub-header">
+                <h3>Authorized Service Campuses (§3.3)</h3>
+                <span class="badge-count">{{ authorizedCampuses.length }} Authorized</span>
+              </div>
+              <p class="sub-hint">Technicians can only receive dispatched work orders at permitted campuses.</p>
+
+              <div class="chips-list">
+                @for (campus of authorizedCampuses; track campus.id) {
+                  <span class="campus-auth-chip">
+                    {{ campus.name }} ({{ campus.code }})
+                    <button
+                      type="button"
+                      [disabled]="isSavingTech()"
+                      [attr.aria-label]="'Revoke authorization for ' + campus.name"
+                      (click)="revokeCampus(campus.id)"
+                    >×</button>
+                  </span>
+                } @empty {
+                  <p class="empty-chips-hint">⚠️ No campuses authorized yet. Technician cannot receive tickets.</p>
+                }
+              </div>
+
+              <div class="action-row">
+                <select
+                  [value]="selectedCampusToAuthorize()"
+                  [disabled]="isSavingTech() || unauthorizedCampuses.length === 0"
+                  (change)="selectedCampusToAuthorize.set($any($event.target).value)"
+                >
+                  <option value="" disabled selected>-- Select Campus to Authorize --</option>
+                  @for (campus of unauthorizedCampuses; track campus.id) {
+                    <option [value]="campus.id">{{ campus.name }} ({{ campus.code }})</option>
+                  }
+                </select>
+                <button
+                  type="button"
+                  class="primary-button btn-sm"
+                  [disabled]="isSavingTech() || !selectedCampusToAuthorize()"
+                  (click)="authorizeCampus()"
+                >
+                  + Authorize Campus
+                </button>
+              </div>
+            </div>
+          }
+        </section>
+      }
+    </div>
+  } @else if (!errorMessage()) {
+    <div class="alert alert--error" role="alert">User details are unavailable.</div>
+  }
+</section>

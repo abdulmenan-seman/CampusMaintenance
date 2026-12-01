@@ -1,0 +1,75 @@
+<div class="preferences-page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Notification Preferences</h1>
+      <p class="page-subtitle">Configure which events trigger real-time in-app alerts and external email messages.</p>
+    </div>
+    <button
+      type="button"
+      class="btn-save"
+      [disabled]="isSaving() || isLoading()"
+      (click)="save()"
+    >
+      {{ isSaving() ? 'Saving...' : 'Save Preferences' }}
+    </button>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert-error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  @if (successMessage()) {
+    <div class="alert-success" role="status">{{ successMessage() }}</div>
+  }
+
+  @if (isLoading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Loading preferences matrix...</p>
+    </div>
+  } @else {
+    <div class="content-card">
+      <div class="table-container">
+        <table class="matrix-table">
+          <thead>
+            <tr>
+              <th>Lifecycle Event</th>
+              <th class="text-center">In-App (Live Bell)</th>
+              <th class="text-center">Email Dispatch</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.type) {
+              <tr>
+                <td>
+                  <p class="event-title">{{ row.label }}</p>
+                  <small class="event-desc">{{ row.description }}</small>
+                </td>
+                <td class="text-center">
+                  <label class="switch">
+                    <input
+                      type="checkbox"
+                      [checked]="row.inApp"
+                      (change)="toggle(row, 'inApp')"
+                    />
+                    <span class="slider"></span>
+                  </label>
+                </td>
+                <td class="text-center">
+                  <label class="switch">
+                    <input
+                      type="checkbox"
+                      [checked]="row.email"
+                      (change)="toggle(row, 'email')"
+                    />
+                    <span class="slider"></span>
+                  </label>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>

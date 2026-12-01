@@ -1,0 +1,454 @@
+<div class="category-management">
+  <header class="category-management__header">
+    <div class="header-titles">
+      <div class="breadcrumb">
+        <a routerLink="/central-admin/dashboard">Central Desk</a>
+        <span>/</span>
+        <span>Catalogs</span>
+      </div>
+      <h1 class="header-titles__title">Categories & Skill Catalog</h1>
+      <p class="header-titles__subtitle">
+        Maintain institutional issue categories, default priorities, and required technician skill sets (§4.4, §4.11)
+      </p>
+    </div>
+
+    <div class="header-actions">
+      @if (activeTab() === 'categories') {
+        <button class="btn btn--primary" (click)="openCreateCategoryModal()">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          New Category
+        </button>
+      } @else {
+        <button class="btn btn--primary" (click)="openCreateSkillModal()">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          New Skill
+        </button>
+      }
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <div class="tab-bar">
+    <button
+      class="tab-btn"
+      [class.tab-btn--active]="activeTab() === 'categories'"
+      (click)="activeTab.set('categories')"
+    >
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M4 6h16M4 12h16M4 18h7"/>
+      </svg>
+      Maintenance Categories
+      <span class="count-pill">{{ categories().length }}</span>
+    </button>
+    <button
+      class="tab-btn"
+      [class.tab-btn--active]="activeTab() === 'skills'"
+      (click)="activeTab.set('skills')"
+    >
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+      </svg>
+      Technician Skills Catalog
+      <span class="count-pill">{{ skills().length }}</span>
+    </button>
+  </div>
+
+  @if (successMessage()) {
+    <div class="alert alert--success">
+      <p>{{ successMessage() }}</p>
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="alert alert--danger">
+      <p>{{ errorMessage() }}</p>
+    </div>
+  }
+
+  @if (isLoading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Loading master catalog data...</p>
+    </div>
+  } @else {
+    <!-- TAB 1: CATEGORIES -->
+    @if (activeTab() === 'categories') {
+      <div class="filter-bar">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input
+            type="text"
+            placeholder="Search categories..."
+            [ngModel]="categorySearchTerm()"
+            (ngModelChange)="categorySearchTerm.set($event)"
+          />
+        </div>
+
+        <div class="filter-controls">
+          <select
+            [ngModel]="categoryStatusFilter()"
+            (ngModelChange)="categoryStatusFilter.set($event)"
+          >
+            <option value="all">All Statuses</option>
+            <option value="active">Active Only</option>
+            <option value="inactive">Inactive Only</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Category Name</th>
+              <th>Description</th>
+              <th>Default Priority</th>
+              <th>Required Skills</th>
+              <th>Status</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (cat of filteredCategories(); track cat.id) {
+              <tr>
+                <td class="font-medium text-dark">
+                  <strong>{{ cat.name }}</strong>
+                </td>
+                <td class="text-muted">
+                  {{ categoryDetailsMap().get(cat.id)?.description || '—' }}
+                </td>
+                <td>
+                  @if (cat.defaultPriority) {
+                    <span class="badge badge--priority-{{ cat.defaultPriority | lowercase }}">
+                      {{ cat.defaultPriority }}
+                    </span>
+                  } @else {
+                    <span class="text-muted">None (Discretionary)</span>
+                  }
+                </td>
+                <td>
+                  <div class="skills-tag-group">
+                    @for (skillId of getCategorySkills(cat.id); track skillId) {
+                      <span class="skill-tag">
+                        {{ getSkillName(skillId) }}
+                      </span>
+                    }
+                    @if (getCategorySkills(cat.id).length === 0) {
+                      <span class="text-muted text-xs">No required skill</span>
+                    }
+                  </div>
+                </td>
+                <td>
+                  <span class="badge" [class.badge--active]="cat.isActive" [class.badge--inactive]="!cat.isActive">
+                    {{ cat.isActive ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                <td class="text-right">
+                  <div class="actions-group">
+                    <button
+                      class="btn-icon"
+                      title="Edit Category & Skills"
+                      (click)="openEditCategoryModal(cat)"
+                    >
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 20h9"/>
+                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                      </svg>
+                    </button>
+                    <button
+                      class="btn-icon"
+                      [title]="cat.isActive ? 'Deactivate Category' : 'Activate Category'"
+                      [class.btn-icon--danger]="cat.isActive"
+                      [class.btn-icon--success]="!cat.isActive"
+                      (click)="toggleCategoryActive(cat)"
+                    >
+                      @if (cat.isActive) {
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                          <circle cx="12" cy="12" r="10"/>
+                          <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
+                        </svg>
+                      } @else {
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                          <polyline points="22 4 12 14.01 9 11.01"/>
+                        </svg>
+                      }
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+            @if (filteredCategories().length === 0) {
+              <tr>
+                <td colspan="6" class="empty-state">
+                  <p>No maintenance categories matched your filters.</p>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <!-- TAB 2: SKILLS CATALOG -->
+    @if (activeTab() === 'skills') {
+      <div class="filter-bar">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input
+            type="text"
+            placeholder="Search skills..."
+            [ngModel]="skillSearchTerm()"
+            (ngModelChange)="skillSearchTerm.set($event)"
+          />
+        </div>
+
+        <div class="filter-controls">
+          <select
+            [ngModel]="skillStatusFilter()"
+            (ngModelChange)="skillStatusFilter.set($event)"
+          >
+            <option value="all">All Statuses</option>
+            <option value="active">Active Only</option>
+            <option value="inactive">Inactive Only</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Skill Name</th>
+              <th>Status</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (skill of filteredSkills(); track skill.id) {
+              <tr>
+                <td class="font-medium text-dark">
+                  <strong>{{ skill.name }}</strong>
+                </td>
+                <td>
+                  <span class="badge" [class.badge--active]="skill.isActive" [class.badge--inactive]="!skill.isActive">
+                    {{ skill.isActive ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                <td class="text-right">
+                  <div class="actions-group">
+                    <button
+                      class="btn-icon"
+                      title="Edit Skill"
+                      (click)="openEditSkillModal(skill)"
+                    >
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 20h9"/>
+                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                      </svg>
+                    </button>
+                    <button
+                      class="btn-icon"
+                      [title]="skill.isActive ? 'Deactivate Skill' : 'Activate Skill'"
+                      [class.btn-icon--danger]="skill.isActive"
+                      [class.btn-icon--success]="!skill.isActive"
+                      (click)="toggleSkillActive(skill)"
+                    >
+                      @if (skill.isActive) {
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                          <circle cx="12" cy="12" r="10"/>
+                          <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
+                        </svg>
+                      } @else {
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                          <polyline points="22 4 12 14.01 9 11.01"/>
+                        </svg>
+                      }
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+            @if (filteredSkills().length === 0) {
+              <tr>
+                <td colspan="3" class="empty-state">
+                  <p>No technician skills matched your filters.</p>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+
+  <!-- CATEGORY MODAL -->
+  @if (isCategoryModalOpen()) {
+    <div class="modal-backdrop" (click)="closeCategoryModal()">
+      <div class="modal-container" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <h2>{{ isEditingCategory() ? 'Edit Maintenance Category' : 'Create Maintenance Category' }}</h2>
+          <button class="btn-close" (click)="closeCategoryModal()">&times;</button>
+        </header>
+
+        <form (ngSubmit)="saveCategory()" class="modal-body">
+          <div class="form-group">
+            <label for="catName">Category Name <span class="required">*</span></label>
+            <input
+              id="catName"
+              type="text"
+              class="form-control"
+              placeholder="e.g. Electrical Power Failure, Plumbing Leak"
+              [ngModel]="categoryFormName()"
+              (ngModelChange)="categoryFormName.set($event)"
+              name="catName"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="catDesc">Description</label>
+            <textarea
+              id="catDesc"
+              class="form-control"
+              rows="3"
+              placeholder="Describe what kind of issues fall under this category..."
+              [ngModel]="categoryFormDescription()"
+              (ngModelChange)="categoryFormDescription.set($event)"
+              name="catDesc"
+            ></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="catPriority">Default Priority</label>
+            <select
+              id="catPriority"
+              class="form-control"
+              [ngModel]="categoryFormDefaultPriority()"
+              (ngModelChange)="categoryFormDefaultPriority.set($event)"
+              name="catPriority"
+            >
+              <option value="">None (Assessed at Triage)</option>
+              <option value="Low">Low</option>
+              <option value="Medium">Medium</option>
+              <option value="High">High</option>
+              <option value="Critical">Critical</option>
+            </select>
+            <small class="form-hint">
+              When set, newly submitted tickets in this category automatically receive this priority level.
+            </small>
+          </div>
+
+          <div class="form-group">
+            <label>Required Technician Skills (§4.4, §4.11)</label>
+            <p class="form-hint">
+              Select the skills a technician must possess to be recommended for tickets in this category.
+            </p>
+            <div class="skills-selector">
+              @for (skill of skills(); track skill.id) {
+                <button
+                  type="button"
+                  class="skill-chip"
+                  [class.skill-chip--selected]="categoryFormRequiredSkillIds().has(skill.id)"
+                  (click)="toggleCategorySkill(skill.id)"
+                >
+                  @if (categoryFormRequiredSkillIds().has(skill.id)) {
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5">
+                      <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                  }
+                  {{ skill.name }}
+                </button>
+              }
+              @if (skills().length === 0) {
+                <p class="text-muted text-sm">No skills found in catalog. Create skills in the Skills tab first.</p>
+              }
+            </div>
+          </div>
+
+          <footer class="modal-footer">
+            <button type="button" class="btn btn--outline" (click)="closeCategoryModal()" [disabled]="isSaving()">
+              Cancel
+            </button>
+            <button type="submit" class="btn btn--primary" [disabled]="isSaving() || !categoryFormName().trim()">
+              @if (isSaving()) {
+                <span class="spinner spinner--sm"></span>
+                Saving...
+              } @else {
+                {{ isEditingCategory() ? 'Save Changes' : 'Create Category' }}
+              }
+            </button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- SKILL MODAL -->
+  @if (isSkillModalOpen()) {
+    <div class="modal-backdrop" (click)="closeSkillModal()">
+      <div class="modal-container" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <h2>{{ isEditingSkill() ? 'Edit Technician Skill' : 'Create Technician Skill' }}</h2>
+          <button class="btn-close" (click)="closeSkillModal()">&times;</button>
+        </header>
+
+        <form (ngSubmit)="saveSkill()" class="modal-body">
+          <div class="form-group">
+            <label for="skillName">Skill Name <span class="required">*</span></label>
+            <input
+              id="skillName"
+              type="text"
+              class="form-control"
+              placeholder="e.g. Master Electrician, HVAC Certified, Pipefitting"
+              [ngModel]="skillFormName()"
+              (ngModelChange)="skillFormName.set($event)"
+              name="skillName"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="skillDesc">Description</label>
+            <textarea
+              id="skillDesc"
+              class="form-control"
+              rows="3"
+              placeholder="Describe the qualifications, certifications, or trade scope..."
+              [ngModel]="skillFormDescription()"
+              (ngModelChange)="skillFormDescription.set($event)"
+              name="skillDesc"
+            ></textarea>
+          </div>
+
+          <footer class="modal-footer">
+            <button type="button" class="btn btn--outline" (click)="closeSkillModal()" [disabled]="isSaving()">
+              Cancel
+            </button>
+            <button type="submit" class="btn btn--primary" [disabled]="isSaving() || !skillFormName().trim()">
+              @if (isSaving()) {
+                <span class="spinner spinner--sm"></span>
+                Saving...
+              } @else {
+                {{ isEditingSkill() ? 'Save Changes' : 'Create Skill' }}
+              }
+            </button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  }
+</div>

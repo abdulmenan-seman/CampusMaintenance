@@ -1,0 +1,203 @@
+<main class="login-layout">
+  <!-- Left Brand Showcase Panel (Desktop & Tablet) -->
+  <aside class="brand-panel" aria-hidden="true">
+    <div class="brand-panel__content">
+      <div class="brand-header">
+        <span class="brand-shield">
+          <svg viewBox="0 0 32 32" class="shield-svg">
+            <path d="M16 3 28 9.5v13L16 29 4 22.5v-13L16 3Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+            <path d="M11 16h10M16 11v10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+          </svg>
+        </span>
+        <span class="brand-title">FixMyCampus</span>
+      </div>
+
+      <div class="brand-hero">
+        <span class="brand-tag">CAMPUS OPERATIONS PLATFORM</span>
+        <h1 class="brand-headline">Keeping campus facilities running at their best.</h1>
+        <p class="brand-subtext">
+          A centralized ecosystem for students, facility teams, and technicians to report, track, and resolve maintenance issues across all campuses.
+        </p>
+
+        <ul class="feature-list">
+          <li class="feature-item">
+            <span class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+              </svg>
+            </span>
+            <div class="feature-text">
+              <strong>Rapid Incident Dispatch</strong>
+              <span>Automated routing to specialized trade technicians.</span>
+            </div>
+          </li>
+
+          <li class="feature-item">
+            <span class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+            </span>
+            <div class="feature-text">
+              <strong>Institutional SLA Protection</strong>
+              <span>Automatic priority escalations and response targets.</span>
+            </div>
+          </li>
+
+          <li class="feature-item">
+            <span class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 21h18M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16M9 9h1M9 13h1M9 17h1M14 9h1M14 13h1M14 17h1" />
+              </svg>
+            </span>
+            <div class="feature-text">
+              <strong>Multi-Campus Multi-Tenant Scope</strong>
+              <span>Isolated facility zones with centralized oversight.</span>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <div class="brand-footer">
+        <div class="status-indicator">
+          <span class="status-pulse"></span>
+          <span>System Online • All Campuses Active</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right Form Container -->
+  <section class="form-panel" aria-labelledby="login-heading">
+    <div class="form-panel__inner">
+      <!-- Mobile-only Brand Header -->
+      <div class="mobile-brand">
+        <span class="brand-shield brand-shield--sm">
+          <svg viewBox="0 0 32 32">
+            <path d="M16 3 28 9.5v13L16 29 4 22.5v-13L16 3Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" />
+            <path d="M11 16h10M16 11v10" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+          </svg>
+        </span>
+        <span class="mobile-brand__name">FixMyCampus</span>
+      </div>
+
+      <div class="form-header">
+        <h2 id="login-heading" class="form-title">Sign in to your account</h2>
+        <p class="form-subtitle">Enter your institutional email or university ID to continue.</p>
+      </div>
+
+      <!-- Main Login Form -->
+      <form [formGroup]="form" (ngSubmit)="submit()" class="login-form" novalidate>
+        <!-- Credential Field -->
+        <div class="form-group">
+          <div class="form-label-row">
+            <label for="credential">Email or University ID</label>
+            <span class="hint-text">e.g. name&#64;university.edu or SYS-0001</span>
+          </div>
+          <div class="input-wrapper" [class.input-wrapper--error]="form.controls.credential.invalid && form.controls.credential.touched">
+            <span class="input-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+            </span>
+            <input
+              id="credential"
+              type="text"
+              autocomplete="username"
+              formControlName="credential"
+              placeholder="Enter your email or university ID"
+              [attr.aria-invalid]="form.controls.credential.invalid && form.controls.credential.touched"
+            />
+          </div>
+          @if (form.controls.credential.invalid && form.controls.credential.touched) {
+            <span class="field-error" role="alert">Please enter your email address or university ID.</span>
+          }
+        </div>
+
+        <!-- Password Field -->
+        <div class="form-group">
+          <div class="form-label-row">
+            <label for="password">Password</label>
+          </div>
+          <div class="input-wrapper" [class.input-wrapper--error]="form.controls.password.invalid && form.controls.password.touched">
+            <span class="input-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+            </span>
+            <input
+              id="password"
+              [type]="showPassword() ? 'text' : 'password'"
+              autocomplete="current-password"
+              formControlName="password"
+              placeholder="Enter your account password"
+              [attr.aria-invalid]="form.controls.password.invalid && form.controls.password.touched"
+            />
+            <button
+              type="button"
+              class="password-toggle"
+              (click)="togglePasswordVisibility()"
+              [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+            >
+              @if (showPassword()) {
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                  <line x1="1" y1="1" x2="23" y2="23" />
+                </svg>
+              } @else {
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              }
+            </button>
+          </div>
+          @if (form.controls.password.invalid && form.controls.password.touched) {
+            <span class="field-error" role="alert">Please enter your password.</span>
+          }
+        </div>
+
+        <!-- API Error Alert Banner -->
+        @if (errorMessage()) {
+          <div class="alert-banner alert-banner--error" role="alert">
+            <span class="alert-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+              </svg>
+            </span>
+            <span class="alert-text">{{ errorMessage() }}</span>
+          </div>
+        }
+
+        <!-- Submit Button -->
+        <button
+          type="submit"
+          class="submit-button"
+          [disabled]="form.invalid || isSubmitting()"
+        >
+          @if (isSubmitting()) {
+            <span class="spinner" aria-hidden="true"></span>
+            <span>Signing in…</span>
+          } @else {
+            <span>Sign in to Campus</span>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="5" y1="12" x2="19" y2="12" />
+              <polyline points="12 5 19 12 12 19" />
+            </svg>
+          }
+        </button>
+      </form>
+
+      <!-- Bottom Help & Links -->
+      <footer class="form-footer">
+        <p class="security-note">
+          🔒 Secure Institutional Authentication • FixMyCampus v1.0
+        </p>
+      </footer>
+    </div>
+  </section>
+</main>

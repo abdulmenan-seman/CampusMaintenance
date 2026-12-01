@@ -1,0 +1,163 @@
+<div class="tech-dashboard-page">
+  <div class="dashboard-header">
+    <div>
+      <h1 class="page-title">Field Workboard — {{ user()?.email }}</h1>
+      <p class="page-subtitle">Inspect active dispatches, log repair hours, and submit completion reports.</p>
+    </div>
+    <a class="btn-primary" routerLink="/technician/assignments">
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+      </svg>
+      View All Assignments
+    </a>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert-error" role="alert">
+      <span>{{ errorMessage() }}</span>
+      <button type="button" class="btn-retry" (click)="loadDashboard()">Retry</button>
+    </div>
+  }
+
+  @if (isLoading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Loading active field workboard...</p>
+    </div>
+  } @else if (dashboard(); as data) {
+    <!-- KPI Metrics Grid -->
+    <div class="metric-grid">
+      <div class="metric-card">
+        <div class="metric-card__header">
+          <span class="metric-title">ACTIVE ASSIGNMENTS</span>
+          <span class="metric-icon metric-icon--blue">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+            </svg>
+          </span>
+        </div>
+        <p class="metric-value">{{ data.activeAssignmentsCount }}</p>
+        <span class="metric-hint">Currently on your work queue</span>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-card__header">
+          <span class="metric-title">IN PROGRESS</span>
+          <span class="metric-icon metric-icon--cyan">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83" />
+            </svg>
+          </span>
+        </div>
+        <p class="metric-value">{{ data.inProgressCount }}</p>
+        <span class="metric-hint">Active on-site labor</span>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-card__header">
+          <span class="metric-title">ON HOLD</span>
+          <span class="metric-icon metric-icon--yellow">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M10 9v6m4-6v6" />
+            </svg>
+          </span>
+        </div>
+        <p class="metric-value">{{ data.onHoldCount }}</p>
+        <span class="metric-hint">Awaiting parts, access, or schedule</span>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-card__header">
+          <span class="metric-title">AWAITING VERIFY</span>
+          <span class="metric-icon metric-icon--purple">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 11l3 3L22 4" />
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+            </svg>
+          </span>
+        </div>
+        <p class="metric-value">{{ data.pendingVerificationCount }}</p>
+        <span class="metric-hint">Supervisor verification queue</span>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-card__header">
+          <span class="metric-title">URGENT DISPATCH</span>
+          <span class="metric-icon metric-icon--rose">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+              <line x1="12" y1="9" x2="12" y2="13" />
+              <line x1="12" y1="17" x2="12.01" y2="17" />
+            </svg>
+          </span>
+        </div>
+        <p class="metric-value">{{ data.criticalCount + data.highCount }}</p>
+        <span class="metric-hint">{{ data.criticalCount }} Critical &bull; {{ data.highCount }} High</span>
+      </div>
+    </div>
+
+    <!-- Active Assignments Priority Queue -->
+    <div class="content-card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Urgent Active Assignments</h2>
+          <p class="card-subtitle">Prioritized by SLA severity and university operational impact</p>
+        </div>
+        <a class="btn-secondary" routerLink="/technician/assignments">View Workboard</a>
+      </div>
+
+      @if (data.activeAssignments.length === 0) {
+        <div class="empty-state">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+            <path d="M22 4 12 14.01l-3-3" />
+          </svg>
+          <p>Work queue is clear!</p>
+          <small>No pending repairs assigned to you right now. When campus dispatch assigns a job, it will ping here in real time.</small>
+        </div>
+      } @else {
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Ticket ID</th>
+                <th>Title</th>
+                <th>Location</th>
+                <th>Priority</th>
+                <th>Assignment State</th>
+                <th>Assigned Date</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of data.activeAssignments; track item.assignmentId) {
+                <tr>
+                  <td class="font-mono">{{ item.ticketNumber }}</td>
+                  <td class="font-medium text-dark">{{ item.title }}</td>
+                  <td>{{ item.campusName }} &bull; {{ item.buildingName }} ({{ item.room || 'General' }})</td>
+                  <td>
+                    <span class="priority-indicator" [class]="getPriorityClass(item.priority)">
+                      {{ item.priority }}
+                    </span>
+                  </td>
+                  <td>
+                    <span class="status-badge" [class]="getAssignmentStatusClass(item.assignmentStatus)">
+                      {{ item.assignmentStatus }}
+                    </span>
+                  </td>
+                  <td class="text-muted">{{ item.assignedAtUtc | date:'short' }}</td>
+                  <td>
+                    <a class="table-link" [routerLink]="['/technician/assignments', item.ticketId]">
+                      Open Job &rarr;
+                    </a>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+</div>

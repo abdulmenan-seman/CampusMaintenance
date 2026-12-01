@@ -1,0 +1,442 @@
+<aside
+  class="sidebar"
+  [class.sidebar--collapsed]="!isOpen()"
+  [class.sidebar--mobile-open]="isMobileOpen()"
+  aria-label="Main navigation"
+>
+  <!-- Student / Staff Section -->
+  @if (isStudentOrStaff()) {
+    <div class="sidebar__group">
+      <p class="sidebar__section">REPORTER DESK</p>
+      <nav class="nav-list">
+        <a
+          class="nav-item"
+          routerLink="/reporter/dashboard"
+          routerLinkActive="nav-item--active"
+          (click)="onLinkClick()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+          <span class="nav-item__label">Dashboard</span>
+        </a>
+
+        <a
+          class="nav-item cta-nav"
+          routerLink="/reporter/submit"
+          routerLinkActive="nav-item--active"
+          (click)="onLinkClick()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 8v8M8 12h8" />
+          </svg>
+          <span class="nav-item__label">Report Issue</span>
+        </a>
+
+        <a
+          class="nav-item"
+          routerLink="/reporter/tickets"
+          routerLinkActive="nav-item--active"
+          (click)="onLinkClick()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 6h16M4 10h16M4 14h10M4 18h7" />
+          </svg>
+          <span class="nav-item__label">My Tickets</span>
+        </a>
+
+        <a
+          class="nav-item"
+          routerLink="/reporter/profile"
+          routerLinkActive="nav-item--active"
+          (click)="onLinkClick()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2" />
+          </svg>
+          <span class="nav-item__label">My Profile</span>
+        </a>
+      </nav>
+    </div>
+  }
+
+  <!-- Technician Section -->
+  @if (isTechnician()) {
+    <div class="sidebar__group">
+      <p class="sidebar__section">TECHNICIAN WORKBOARD</p>
+      <nav class="nav-list">
+        <a
+          class="nav-item"
+          routerLink="/technician/dashboard"
+          routerLinkActive="nav-item--active"
+          (click)="onLinkClick()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+          <span class="nav-item__label">Dashboard</span>
+        </a>
+
+        <a
+          class="nav-item"
+          routerLink="/technician/assignments"
+          routerLinkActive="nav-item--active"
+          (click)="onLinkClick()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+          </svg>
+          <span class="nav-item__label">My Assignments</span>
+        </a>
+
+        <a
+          class="nav-item"
+          routerLink="/technician/history"
+          routerLinkActive="nav-item--active"
+          (click)="onLinkClick()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 3" />
+          </svg>
+          <span class="nav-item__label">Work History</span>
+        </a>
+
+        <a
+          class="nav-item"
+          routerLink="/technician/profile"
+          routerLinkActive="nav-item--active"
+          (click)="onLinkClick()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2" />
+          </svg>
+          <span class="nav-item__label">Skills & Profile</span>
+        </a>
+      </nav>
+    </div>
+  }
+
+  <!-- Campus Administrator Section -->
+  @if (isCampusAdmin()) {
+    <div class="sidebar__group">
+      <p class="sidebar__section">CAMPUS OPERATIONS</p>
+      <nav class="nav-list">
+        <a
+          class="nav-item"
+          routerLink="/campus-admin/dashboard"
+          routerLinkActive="nav-item--active"
+          (click)="onLinkClick()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+          <span class="nav-item__label">Dashboard</span>
+        </a>
+
+        <a
+          class="nav-item"
+          routerLink="/campus-admin/triage"
+          routerLinkActive="nav-item--active"
+          (click)="onLinkClick()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 11l3 3L22 4" />
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+          </svg>
+          <span class="nav-item__label">Triage & Verification</span>
+        </a>
+
+        <a
+          class="nav-item"
+          routerLink="/campus-admin/buildings"
+          routerLinkActive="nav-item--active"
+          (click)="onLinkClick()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 21h18M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16M9 9h1M9 13h1M9 17h1M14 9h1M14 13h1M14 17h1" />
+          </svg>
+          <span class="nav-item__label">Campus Buildings</span>
+        </a>
+
+        <a
+          class="nav-item"
+          routerLink="/campus-admin/categories"
+          routerLinkActive="nav-item--active"
+          (click)="onLinkClick()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h7" />
+          </svg>
+          <span class="nav-item__label">Categories & Skills</span>
+        </a>
+
+        <a
+          class="nav-item"
+          routerLink="/campus-admin/technicians"
+          routerLinkActive="nav-item--active"
+          (click)="onLinkClick()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+          <span class="nav-item__label">Technicians Roster</span>
+        </a>
+
+        <a
+          class="nav-item"
+          routerLink="/campus-admin/reports"
+          routerLinkActive="nav-item--active"
+          (click)="onLinkClick()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M18 20V10M12 20V4M6 20v-6" />
+          </svg>
+          <span class="nav-item__label">Campus Reports</span>
+        </a>
+      </nav>
+    </div>
+  }
+
+  <!-- Central Administrator Section -->
+  @if (isCentralAdmin()) {
+    <div class="sidebar__group">
+      <p class="sidebar__section">CENTRAL OVERSIGHT</p>
+      <nav class="nav-list">
+        <a
+          class="nav-item"
+          routerLink="/central-admin/dashboard"
+          routerLinkActive="nav-item--active"
+          (click)="onLinkClick()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+          <span class="nav-item__label">Dashboard</span>
+        </a>
+
+        <a
+          class="nav-item"
+          routerLink="/central-admin/tickets"
+          routerLinkActive="nav-item--active"
+          (click)="onLinkClick()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="16" y1="13" x2="8" y2="13" />
+            <line x1="16" y1="17" x2="8" y2="17" />
+            <polyline points="10 9 9 9 8 9" />
+          </svg>
+          <span class="nav-item__label">All-Campus Tickets</span>
+        </a>
+
+        <a
+          class="nav-item"
+          routerLink="/central-admin/escalations"
+          routerLinkActive="nav-item--active"
+          (click)="onLinkClick()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 9v4M12 17h.01" />
+            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+          </svg>
+          <span class="nav-item__label">Escalations</span>
+        </a>
+
+        <a
+          class="nav-item"
+          routerLink="/central-admin/technicians"
+          routerLinkActive="nav-item--active"
+          (click)="onLinkClick()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+          <span class="nav-item__label">Technicians Roster</span>
+        </a>
+
+        <a
+          class="nav-item"
+          routerLink="/central-admin/sla"
+          routerLinkActive="nav-item--active"
+          (click)="onLinkClick()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 6v6l4 2" />
+          </svg>
+          <span class="nav-item__label">SLA Policies</span>
+        </a>
+
+        <a
+          class="nav-item"
+          routerLink="/central-admin/reports"
+          routerLinkActive="nav-item--active"
+          (click)="onLinkClick()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M18 20V10M12 20V4M6 20v-6" />
+          </svg>
+          <span class="nav-item__label">Reports & Analytics</span>
+        </a>
+
+        <a
+          class="nav-item"
+          routerLink="/central-admin/campuses"
+          routerLinkActive="nav-item--active"
+          (click)="onLinkClick()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 21h18M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16M9 9h1M9 13h1M9 17h1M14 9h1M14 13h1M14 17h1" />
+          </svg>
+          <span class="nav-item__label">Campus Facilities</span>
+        </a>
+
+        <a
+          class="nav-item"
+          routerLink="/central-admin/categories"
+          routerLinkActive="nav-item--active"
+          (click)="onLinkClick()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h7" />
+          </svg>
+          <span class="nav-item__label">Categories & Skills</span>
+        </a>
+      </nav>
+    </div>
+  }
+
+  <!-- System Administrator Section -->
+  @if (isSystemAdmin()) {
+    <div class="sidebar__group">
+      <p class="sidebar__section">SYSTEM ADMINISTRATION</p>
+      <nav class="nav-list">
+        <a
+          class="nav-item"
+          routerLink="/system-admin/dashboard"
+          routerLinkActive="nav-item--active"
+          (click)="onLinkClick()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+          <span class="nav-item__label">Dashboard</span>
+        </a>
+      </nav>
+
+      <p class="sidebar__subsection">IDENTITY & ACCESS</p>
+      <nav class="nav-list">
+        <a
+          class="nav-item"
+          routerLink="/system-admin/users"
+          routerLinkActive="nav-item--active"
+          (click)="onLinkClick()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="9" cy="8" r="3.5" />
+            <path d="M2.8 20a6.2 6.2 0 0 1 12.4 0M16 5.2a3.5 3.5 0 0 1 0 6.8m1.1 2.2a6.1 6.1 0 0 1 4.1 5.8" />
+          </svg>
+          <span class="nav-item__label">User Directory</span>
+        </a>
+
+        <a
+          class="nav-item"
+          routerLink="/system-admin/roles"
+          routerLinkActive="nav-item--active"
+          (click)="onLinkClick()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          </svg>
+          <span class="nav-item__label">Role Assignment</span>
+        </a>
+
+        <a
+          class="nav-item"
+          routerLink="/system-admin/campus-access"
+          routerLinkActive="nav-item--active"
+          (click)="onLinkClick()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+            <circle cx="12" cy="10" r="3" />
+          </svg>
+          <span class="nav-item__label">Campus Access</span>
+        </a>
+      </nav>
+
+      <p class="sidebar__subsection">INFRASTRUCTURE & HEALTH</p>
+      <nav class="nav-list">
+        <a
+          class="nav-item"
+          routerLink="/system-admin/campuses"
+          routerLinkActive="nav-item--active"
+          (click)="onLinkClick()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 21h18M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16M9 9h1M9 13h1M9 17h1M14 9h1M14 13h1M14 17h1" />
+          </svg>
+          <span class="nav-item__label">Campuses & Locations</span>
+        </a>
+
+        <a
+          class="nav-item"
+          routerLink="/system-admin/monitoring"
+          routerLinkActive="nav-item--active"
+          (click)="onLinkClick()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+          </svg>
+          <span class="nav-item__label">Technical Health</span>
+        </a>
+
+        <a
+          class="nav-item"
+          routerLink="/system-admin/audit"
+          routerLinkActive="nav-item--active"
+          (click)="onLinkClick()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="16" y1="13" x2="8" y2="13" />
+            <line x1="16" y1="17" x2="8" y2="17" />
+          </svg>
+          <span class="nav-item__label">Security Audit</span>
+        </a>
+      </nav>
+    </div>
+  }
+
+  <div class="sidebar__footer">
+    <span class="online-dot"></span>
+    <span class="sidebar__footer-label">FixMyCampus v1.0</span>
+  </div>
+</aside>

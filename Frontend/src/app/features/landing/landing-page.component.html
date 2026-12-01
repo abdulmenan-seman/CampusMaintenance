@@ -1,0 +1,567 @@
+<div class="bento-layout">
+  <!-- Ambient Radial Glow -->
+  <div class="ambient-glow" aria-hidden="true"></div>
+
+  <!-- 1. Minimalist Topbar -->
+  <header class="top-nav" role="banner">
+    <div class="nav-shell">
+      <div class="brand-group" (click)="scrollTo('hero')">
+        <span class="brand-crest" aria-hidden="true">
+          <svg viewBox="0 0 32 32">
+            <path d="M16 3 28 9.5v13L16 29 4 22.5v-13L16 3Z" />
+            <path d="M11 16h10M16 11v10" />
+          </svg>
+        </span>
+        <span class="brand-name">FixMyCampus</span>
+        <span class="version-tag">v2.0</span>
+      </div>
+
+      <nav class="nav-links" aria-label="Main Navigation">
+        <button type="button" class="nav-link" (click)="scrollTo('bento-grid')">Platform Overview</button>
+        <button type="button" class="nav-link" (click)="scrollTo('trades')">Trade Modules</button>
+        <button type="button" class="nav-link" (click)="scrollTo('mobility')">Field Mobility</button>
+        <button type="button" class="nav-link" (click)="scrollTo('faq')">Help &amp; Policies</button>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" class="emergency-pill-btn" (click)="scrollTo('emergency')">
+          <span class="pulse-dot"></span>
+          Emergency Hotline
+        </button>
+
+        @if (isAuthenticated()) {
+          <button type="button" class="btn btn-primary btn-sm" (click)="goToAuthOrDashboard()">
+            <span>Console</span>
+            <svg class="btn-icon" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd" />
+            </svg>
+          </button>
+        } @else {
+          <a routerLink="/auth/login" class="btn btn-primary btn-sm">
+            Sign In with SSO
+          </a>
+        }
+
+        <button
+          type="button"
+          class="mobile-toggle"
+          [attr.aria-expanded]="mobileNavOpen()"
+          aria-label="Toggle Navigation"
+          (click)="toggleMobileNav()"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            @if (mobileNavOpen()) {
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            } @else {
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            }
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    @if (mobileNavOpen()) {
+      <div class="mobile-drawer">
+        <button type="button" class="drawer-btn" (click)="scrollTo('bento-grid')">Platform Overview</button>
+        <button type="button" class="drawer-btn" (click)="scrollTo('trades')">Trade Modules</button>
+        <button type="button" class="drawer-btn" (click)="scrollTo('mobility')">Field Mobility</button>
+        <button type="button" class="drawer-btn" (click)="scrollTo('faq')">Help Center</button>
+        <button type="button" class="drawer-btn drawer-btn--alert" (click)="scrollTo('emergency')">Emergency Safety Hotline</button>
+        <div class="drawer-footer">
+          <button type="button" class="btn btn-primary btn-full" (click)="goToAuthOrDashboard()">
+            {{ isAuthenticated() ? 'Open Maintenance Console' : 'Sign In with University ID' }}
+          </button>
+        </div>
+      </div>
+    }
+  </header>
+
+  <!-- 2. Hero Section (Linear / Vercel Style) -->
+  <section id="hero" class="hero-stage">
+    <div class="hero-inner">
+      <div class="announcement-pill" (click)="scrollTo('bento-grid')">
+        <span class="pill-badge">Release 2.0</span>
+        <span class="pill-text">Higher Education Physical Plant &amp; Maintenance Operations</span>
+        <span class="pill-arrow">&rarr;</span>
+      </div>
+
+      <h1 class="hero-title">
+        Campus facilities management,<br />
+        <span class="gradient-text">engineered for speed.</span>
+      </h1>
+
+      <p class="hero-subtext">
+        Report physical campus defects in under 60 seconds. Track certified trade specialists in real-time, enforce mandatory two-person verification, and monitor multi-campus health with zero friction.
+      </p>
+
+      <div class="hero-cta-group">
+        @if (isAuthenticated()) {
+          <button type="button" class="btn btn-primary btn-lg" (click)="goToAuthOrDashboard()">
+            Open Maintenance Console
+            <svg class="btn-icon" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd" />
+            </svg>
+          </button>
+        } @else {
+          <a routerLink="/auth/login" class="btn btn-primary btn-lg">
+            Report a Fault on Campus
+            <svg class="btn-icon" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd" />
+            </svg>
+          </a>
+        }
+
+        <button type="button" class="btn btn-outline btn-lg" (click)="scrollTo('bento-grid')">
+          <span class="dot-indicator"></span>
+          View Live Telemetry
+        </button>
+      </div>
+
+      <!-- Telemetry Dock -->
+      <div class="telemetry-dock">
+        <div class="dock-item">
+          <span class="dock-val">3 Zones</span>
+          <span class="dock-lbl">Autonomous Campuses</span>
+        </div>
+        <div class="dock-sep"></div>
+        <div class="dock-item">
+          <span class="dock-val">&lt; 45m</span>
+          <span class="dock-lbl">Emergency Dispatch SLA</span>
+        </div>
+        <div class="dock-sep"></div>
+        <div class="dock-item">
+          <span class="dock-val">100%</span>
+          <span class="dock-lbl">Supervisor Verified Audits</span>
+        </div>
+        <div class="dock-sep"></div>
+        <div class="dock-item">
+          <span class="dock-val">99.4%</span>
+          <span class="dock-lbl">Semester SLA Target</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Asymmetric Bento Grid Core Showcase -->
+  <section id="bento-grid" class="bento-section">
+    <div class="bento-container">
+      <div class="bento-header">
+        <span class="section-kicker">Unified Infrastructure Matrix</span>
+        <h2 class="bento-section-title">Everything needed to run campus operations.</h2>
+        <p class="bento-section-sub">
+          Architected for high-density academic environments, verified maintenance audits, and multi-tenant physical plant management.
+        </p>
+      </div>
+
+      <div class="bento-grid">
+        <!-- Bento 1: Wide Multi-Campus Telemetry Matrix (Span 8) -->
+        <div class="bento-card bento-card--span-8 bento-card--interactive">
+          <div class="card-glass-header">
+            <div class="card-title-group">
+              <span class="badge-tag">CAMPUS TELEMETRY</span>
+              <h3 class="card-heading">Live Multi-Campus Dispatch Matrix</h3>
+            </div>
+            <!-- Campus Tabs -->
+            <div class="campus-segmented-control" role="tablist">
+              @for (campus of campuses; track campus.id) {
+                <button
+                  type="button"
+                  class="segment-btn"
+                  [class.segment-btn--active]="selectedCampusId() === campus.id"
+                  (click)="selectCampus(campus.id)"
+                  role="tab"
+                  [attr.aria-selected]="selectedCampusId() === campus.id"
+                >
+                  {{ campus.name }}
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="telemetry-display-panel">
+            <div class="telemetry-status-row">
+              <div class="campus-name-block">
+                <h4>{{ activeCampus().name }}</h4>
+                <span class="duty-team-name">{{ activeCampus().dutyTeam }}</span>
+              </div>
+              <span class="status-pill status-pill--success">
+                <span class="status-pulse-dot"></span>
+                {{ activeCampus().status }}
+              </span>
+            </div>
+
+            <div class="telemetry-advisory-box">
+              <span class="advisory-label">Current Facilities Event</span>
+              <p class="advisory-text">{{ activeCampus().currentAdvisory }}</p>
+            </div>
+
+            <div class="telemetry-kpi-strip">
+              <div class="kpi-block">
+                <span class="kpi-num">{{ activeCampus().activeOrders }}</span>
+                <span class="kpi-caption">Active Work Orders</span>
+              </div>
+              <div class="kpi-block">
+                <span class="kpi-num">{{ activeCampus().completedToday }}</span>
+                <span class="kpi-caption">Resolved Today</span>
+              </div>
+              <div class="kpi-block">
+                <span class="kpi-num">{{ activeCampus().slaCompliance }}</span>
+                <span class="kpi-caption">Semester SLA Compliance</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bento 2: The Two-Person Audit Rule §4.17 (Span 4) -->
+        <div class="bento-card bento-card--span-4 bento-card--verified">
+          <div class="card-glass-header">
+            <span class="badge-tag badge-tag--accent">SECTION §4.17</span>
+            <h3 class="card-heading">Two-Person Audit Rule</h3>
+          </div>
+
+          <p class="card-prose">
+            Technicians cannot unilaterally mark a work order complete. Every repair mandates independent inspection before closure.
+          </p>
+
+          <div class="verification-pipeline">
+            <div class="pipeline-node">
+              <div class="node-marker node-marker--active">01</div>
+              <div class="node-content">
+                <strong>Fault Submission</strong>
+                <span>Student / Staff logs photo evidence &amp; precise room</span>
+              </div>
+            </div>
+            <div class="pipeline-connector"></div>
+            <div class="pipeline-node">
+              <div class="node-marker node-marker--active">02</div>
+              <div class="node-content">
+                <strong>On-Site Trade Labor</strong>
+                <span>Certified specialist records repair labor &amp; parts</span>
+              </div>
+            </div>
+            <div class="pipeline-connector"></div>
+            <div class="pipeline-node">
+              <div class="node-marker node-marker--verified">
+                <svg viewBox="0 0 20 20" fill="currentColor">
+                  <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+                </svg>
+              </div>
+              <div class="node-content">
+                <strong>Supervisor Sign-Off</strong>
+                <span>Independent physical verification audit closes ticket</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bento 3: Interactive Trade Modules (Span 7) -->
+        <div id="trades" class="bento-card bento-card--span-7">
+          <div class="card-glass-header">
+            <div class="card-title-group">
+              <span class="badge-tag">CERTIFIED TRADES</span>
+              <h3 class="card-heading">Facilities Maintenance Scope</h3>
+            </div>
+
+            <!-- Trade Selection Pills -->
+            <div class="trade-pills-row" role="tablist">
+              @for (trade of trades; track trade.id) {
+                <button
+                  type="button"
+                  class="trade-pill"
+                  [class.trade-pill--active]="selectedTradeId() === trade.id"
+                  (click)="selectTrade(trade.id)"
+                  role="tab"
+                  [attr.aria-selected]="selectedTradeId() === trade.id"
+                >
+                  {{ trade.name.split(' ')[0] }}
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="trade-detail-container">
+            <div class="trade-meta-row">
+              <div class="trade-identity">
+                <h4>{{ activeTrade().name }}</h4>
+                <span class="trade-code-badge">{{ activeTrade().code }}</span>
+              </div>
+              <span class="sla-target-badge">{{ activeTrade().slaTarget }}</span>
+            </div>
+
+            <p class="trade-desc">{{ activeTrade().description }}</p>
+
+            <div class="trade-scope-box">
+              <span class="scope-title">Itemized Scope of Responsibility:</span>
+              <ul class="scope-tags-grid">
+                @for (item of activeTrade().scope; track $index) {
+                  <li>
+                    <span class="tag-check">&bull;</span>
+                    {{ item }}
+                  </li>
+                }
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bento 4: Field Mobility Engine (Span 5) -->
+        <div id="mobility" class="bento-card bento-card--span-5 bento-card--mobility">
+          <div class="card-glass-header">
+            <span class="badge-tag">FIELD MOBILITY</span>
+            <h3 class="card-heading">Flutter Mobile Client</h3>
+          </div>
+
+          <p class="card-prose">
+            Engineered for high-availability field reporting and on-site specialist labor management.
+          </p>
+
+          <div class="mobile-feature-stack">
+            <div class="stack-item">
+              <div class="stack-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                  <circle cx="12" cy="13" r="4" />
+                </svg>
+              </div>
+              <div class="stack-info">
+                <strong>Hardware Camera Capture</strong>
+                <span>Automatic client-side compression for instant photo upload.</span>
+              </div>
+            </div>
+
+            <div class="stack-item">
+              <div class="stack-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10" />
+                  <polyline points="12 6 12 12 16 14" />
+                </svg>
+              </div>
+              <div class="stack-info">
+                <strong>On-Site Labor Clock</strong>
+                <span>Real-time timer tracking with pause/resume for work orders.</span>
+              </div>
+            </div>
+
+            <div class="stack-item">
+              <div class="stack-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                </svg>
+              </div>
+              <div class="stack-info">
+                <strong>SignalR Push Notifications</strong>
+                <span>Sub-second alerts when technicians arrive and repairs resolve.</span>
+              </div>
+            </div>
+          </div>
+
+          <a routerLink="/auth/login" class="mobility-link">
+            Launch Mobile Web Engine &rarr;
+          </a>
+        </div>
+
+        <!-- Bento 5: Inter-Departmental Routing (Span 6) -->
+        <div class="bento-card bento-card--span-6">
+          <div class="card-glass-header">
+            <span class="badge-tag">OUT-OF-SCOPE ROUTING</span>
+            <h3 class="card-heading">Where to Direct Non-Facility Inquiries</h3>
+          </div>
+
+          <div class="routing-tiles-grid">
+            <div class="routing-tile">
+              <div class="routing-tile-top">
+                <strong>University IT Helpdesk</strong>
+                <span class="ext-badge">Ext. 4357</span>
+              </div>
+              <p>Personal laptops, university desktop setups, campus printers, and software licenses.</p>
+              <span class="contact-url">it.university.edu</span>
+            </div>
+
+            <div class="routing-tile">
+              <div class="routing-tile-top">
+                <strong>Network Infrastructure NOC</strong>
+                <span class="ext-badge">Ext. 2200</span>
+              </div>
+              <p>Dormitory Wi-Fi deadzones, eduroam authentication, and wall ethernet jacks.</p>
+              <span class="contact-url">noc.university.edu</span>
+            </div>
+
+            <div class="routing-tile">
+              <div class="routing-tile-top">
+                <strong>Office of the Registrar</strong>
+                <span class="ext-badge">Ext. 1100</span>
+              </div>
+              <p>Classroom scheduling, student meeting space bookings, and lecture hall access cards.</p>
+              <span class="contact-url">rooms.university.edu</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bento 6: Mandatory §4.8 Life-Safety Emergency Alert (Span 6) -->
+        <div id="emergency" class="bento-card bento-card--span-6 bento-card--emergency">
+          <div class="card-glass-header">
+            <span class="badge-tag badge-tag--crimson">MANDATORY PROTOCOL §4.8</span>
+            <h3 class="card-heading card-heading--danger">Immediate Life-Safety Hazard?</h3>
+          </div>
+
+          <p class="emergency-warning-prose">
+            FixMyCampus is an asynchronous facilities maintenance log. <strong>In the event of an active fire, natural gas odor, chemical spill, or structural danger, evacuate immediately</strong> and contact university emergency responders:
+          </p>
+
+          <div class="emergency-dials-row">
+            <div class="dial-block">
+              <span class="dial-service">Campus Police</span>
+              <span class="dial-phone">(555) 019-9111</span>
+              <span class="dial-meta">Ext. 5555 · 24/7/365</span>
+              <a href="tel:5550199111" class="dial-action">Call Security &rarr;</a>
+            </div>
+
+            <div class="dial-block dial-block--fire">
+              <span class="dial-service">Fire &amp; Gas Leak</span>
+              <span class="dial-phone">Dial 911</span>
+              <span class="dial-meta">Liaison Ext. 5550</span>
+              <a href="tel:911" class="dial-action dial-action--fire">Dial 911 &rarr;</a>
+            </div>
+
+            <div class="dial-block">
+              <span class="dial-service">Hazmat Team</span>
+              <span class="dial-phone">(555) 019-5577</span>
+              <span class="dial-meta">Safety Ext. 5577</span>
+              <a href="tel:5550195577" class="dial-action">Call Hazmat &rarr;</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Interactive FAQ Accordion -->
+  <section id="faq" class="faq-stage">
+    <div class="bento-container">
+      <div class="bento-header text-center">
+        <span class="section-kicker">Knowledge Base</span>
+        <h2 class="bento-section-title">Frequently Asked Questions</h2>
+        <p class="bento-section-sub">
+          Operational SLAs, authentication requirements, and ticket management protocols.
+        </p>
+      </div>
+
+      <div class="faq-grid">
+        @for (faq of faqs; track $index) {
+          <div
+            class="faq-box"
+            [class.faq-box--active]="activeFaqIndex() === $index"
+          >
+            <button
+              type="button"
+              class="faq-trigger"
+              [attr.aria-expanded]="activeFaqIndex() === $index"
+              (click)="toggleFaq($index)"
+            >
+              <span class="faq-q">{{ faq.question }}</span>
+              <span class="faq-arrow" aria-hidden="true">
+                <svg viewBox="0 0 20 20" fill="currentColor">
+                  <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                </svg>
+              </span>
+            </button>
+            @if (activeFaqIndex() === $index) {
+              <div class="faq-a">
+                <p>{{ faq.answer }}</p>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Linear Style CTA Banner -->
+  <section class="linear-cta-stage">
+    <div class="bento-container">
+      <div class="linear-cta-panel">
+        <h2 class="cta-heading">Ready to report a campus defect?</h2>
+        <p class="cta-lead">
+          Authenticate with your university Single Sign-On credentials to file maintenance requests, monitor live technician work orders, and review physical plant telemetry.
+        </p>
+        <div class="cta-actions-group">
+          @if (isAuthenticated()) {
+            <button type="button" class="btn btn-primary btn-lg" (click)="goToAuthOrDashboard()">
+              Open Maintenance Console &rarr;
+            </button>
+          } @else {
+            <a routerLink="/auth/login" class="btn btn-primary btn-lg">
+              Sign In with University ID &rarr;
+            </a>
+          }
+          <button type="button" class="btn btn-outline btn-lg" (click)="scrollTo('bento-grid')">
+            Review Campus Telemetry
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Linear Style Footer -->
+  <footer class="linear-footer" role="contentinfo">
+    <div class="bento-container">
+      <div class="footer-meta-grid">
+        <div class="footer-brand-pane">
+          <div class="brand-group">
+            <span class="brand-crest" aria-hidden="true">
+              <svg viewBox="0 0 32 32">
+                <path d="M16 3 28 9.5v13L16 29 4 22.5v-13L16 3Z" />
+                <path d="M11 16h10M16 11v10" />
+              </svg>
+            </span>
+            <span class="brand-name">FixMyCampus</span>
+          </div>
+          <p class="footer-summary">
+            Enterprise Higher Education Facilities Management Platform. Certified trades dispatch, automated SLA enforcement, and multi-tenant physical plant administration.
+          </p>
+          <div class="footer-telemetry-badge">
+            <span class="status-pulse-dot"></span>
+            All 3 Campus Networks Online · Cloud Hosted on Netlify &amp; Render
+          </div>
+        </div>
+
+        <div class="footer-col">
+          <span class="col-head">Platform</span>
+          <ul>
+            <li><button type="button" (click)="scrollTo('hero')">Overview</button></li>
+            <li><button type="button" (click)="scrollTo('bento-grid')">Dispatch Matrix</button></li>
+            <li><button type="button" (click)="scrollTo('trades')">Trade Modules</button></li>
+            <li><button type="button" (click)="scrollTo('mobility')">Field Mobility</button></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <span class="col-head">Access Portals</span>
+          <ul>
+            <li><a routerLink="/auth/login">Student &amp; Faculty SSO</a></li>
+            <li><a routerLink="/auth/login">Field Specialist Console</a></li>
+            <li><a routerLink="/auth/login">Campus Facilities Admin</a></li>
+            <li><a routerLink="/auth/change-password">Credential Reset</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <span class="col-head">Emergency Direct</span>
+          <ul>
+            <li><span class="emergency-link-text">Police: Ext. 5555</span></li>
+            <li><span class="emergency-link-text">Fire/Gas: Dial 911</span></li>
+            <li><span class="emergency-link-text">Hazmat: Ext. 5577</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom-strip">
+        <span>&copy; 2026 FixMyCampus Platform. Higher Education Physical Plant Management.</span>
+        <button type="button" class="back-to-top-btn" (click)="scrollTo('hero')">
+          Top &uarr;
+        </button>
+      </div>
+    </div>
+  </footer>
+</div>

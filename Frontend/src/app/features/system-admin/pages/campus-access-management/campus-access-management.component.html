@@ -1,0 +1,356 @@
+<div class="campus-access">
+  <header class="campus-access__header">
+    <div class="header-titles">
+      <div class="breadcrumb">
+        <a routerLink="/system-admin/dashboard">System Desk</a>
+        <span>/</span>
+        <a routerLink="/system-admin/users">Identity & Access</a>
+        <span>/</span>
+        <span>Campus Access Matrix</span>
+      </div>
+      <h1 class="header-titles__title">User Campus Access Permissions</h1>
+      <p class="header-titles__subtitle">
+        Configure campus-level operational scopes, triage permissions, and administrative boundaries (§15.6)
+      </p>
+    </div>
+    <button
+      class="btn btn--primary"
+      type="button"
+      (click)="openGrantModal()"
+      [disabled]="!selectedUserId()"
+    >
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="12" y1="5" x2="12" y2="19"/>
+        <line x1="5" y1="12" x2="19" y2="12"/>
+      </svg>
+      Grant Campus Access
+    </button>
+  </header>
+
+  @if (successMessage()) {
+    <div class="alert alert--success">
+      <p>{{ successMessage() }}</p>
+      <button type="button" class="alert-dismiss" (click)="successMessage.set('')">×</button>
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="alert alert--danger">
+      <p>{{ errorMessage() }}</p>
+      <button type="button" class="alert-dismiss" (click)="errorMessage.set('')">×</button>
+    </div>
+  }
+
+  <!-- Overview Metrics Row -->
+  <div class="metrics-row">
+    <div class="metric-card">
+      <div class="metric-card__header">
+        <span class="metric-card__title">Total Campuses</span>
+        <span class="metric-card__icon metric-card__icon--blue">🏫</span>
+      </div>
+      <div class="metric-card__value">{{ totalCampusesCount() }}</div>
+      <span class="metric-card__hint">Operational locations</span>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-card__header">
+        <span class="metric-card__title">Campus Administrators</span>
+        <span class="metric-card__icon metric-card__icon--sky">🛡️</span>
+      </div>
+      <div class="metric-card__value">{{ campusAdminsCount() }}</div>
+      <span class="metric-card__hint">Requires campus grant</span>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-card__header">
+        <span class="metric-card__title">Campus Scope Target</span>
+        <span class="metric-card__icon metric-card__icon--emerald">🎯</span>
+      </div>
+      <div class="metric-card__value">CampusAdmin</div>
+      <span class="metric-card__hint">Primary scoping role</span>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-card__header">
+        <span class="metric-card__title">Active Grants (Selected)</span>
+        <span class="metric-card__icon metric-card__icon--indigo">✓</span>
+      </div>
+      <div class="metric-card__value">{{ activeGrantsCount() }}</div>
+      <span class="metric-card__hint">Authorized facilities</span>
+    </div>
+  </div>
+
+  <!-- Master/Detail Split Layout -->
+  <div class="access-split-layout">
+    <!-- Left Column: User Selector Panel -->
+    <aside class="users-panel">
+      <div class="panel-header">
+        <h2>{{ roleFilter() === 'CampusAdmin' ? 'Campus Administrators' : 'User Accounts' }}</h2>
+        <span class="count-tag">{{ filteredUsers().length }} {{ roleFilter() === 'CampusAdmin' ? 'admins' : 'users' }}</span>
+      </div>
+
+      <!-- Quick Role Filter Pills -->
+      <div class="role-filter-pills">
+        <button
+          type="button"
+          class="role-pill"
+          [class.role-pill--active]="roleFilter() === 'CampusAdmin'"
+          (click)="onRoleFilterChange('CampusAdmin')"
+        >Campus Administrators</button>
+        <button
+          type="button"
+          class="role-pill"
+          [class.role-pill--active]="roleFilter() === 'All'"
+          (click)="onRoleFilterChange('All')"
+        >All Accounts</button>
+      </div>
+
+      <!-- User Search Field -->
+      <div class="user-search-field">
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <circle cx="8.7" cy="8.7" r="5.5" />
+          <path d="m13 13 4 4" />
+        </svg>
+        <input
+          type="text"
+          placeholder="Filter by name, email, or ID..."
+          [ngModel]="userSearchTerm()"
+          (ngModelChange)="userSearchTerm.set($event)"
+          aria-label="Filter users list"
+        />
+        @if (userSearchTerm()) {
+          <button type="button" class="btn-clear-search" (click)="userSearchTerm.set('')">×</button>
+        }
+      </div>
+
+      <!-- Scrollable User Cards List -->
+      <div class="users-list-scroll">
+        @for (u of filteredUsers(); track u.id) {
+          <div
+            class="user-item-card"
+            [class.user-item-card--active]="u.id === selectedUserId()"
+            (click)="selectUser(u)"
+          >
+            <span class="user-item-avatar">{{ u.firstName.slice(0, 1) }}{{ u.lastName.slice(0, 1) }}</span>
+            <div class="user-item-meta">
+              <div class="user-item-name-row">
+                <strong>{{ u.firstName }} {{ u.lastName }}</strong>
+                @if (u.id === selectedUserId()) {
+                  <span class="active-indicator">✓</span>
+                }
+              </div>
+              <span class="user-item-email">{{ u.email }}</span>
+              <div class="user-item-roles">
+                @for (r of u.roles; track r) {
+                  <span class="role-chip-sm" [class]="roleClass(r)">{{ r }}</span>
+                }
+              </div>
+            </div>
+          </div>
+        } @empty {
+          <div class="empty-users-hint">
+            <span class="empty-icon">⌕</span>
+            <p>No users match the active filter criteria.</p>
+          </div>
+        }
+      </div>
+    </aside>
+
+    <!-- Right Column: Access Permissions Matrix -->
+    <main class="access-details-panel">
+      @if (selectedUser(); as user) {
+        <!-- Selected User Hero Card -->
+        <div class="user-selected-hero">
+          <div class="hero-left">
+            <span class="user-avatar-lg">{{ user.firstName.slice(0, 1) }}{{ user.lastName.slice(0, 1) }}</span>
+            <div class="hero-meta">
+              <div class="hero-title-row">
+                <h2>{{ user.firstName }} {{ user.lastName }}</h2>
+                <span class="status-pill status-pill--{{ statusLabel(user.accountStatus).toLowerCase() }}">
+                  <span class="status-dot"></span> {{ statusLabel(user.accountStatus) }}
+                </span>
+              </div>
+              <p class="hero-email">{{ user.email }} &bull; University ID: <code>{{ user.universityId }}</code></p>
+              <div class="hero-roles">
+                @for (r of user.roles; track r) {
+                  <span class="role-chip" [class]="roleClass(r)">{{ r }}</span>
+                }
+              </div>
+            </div>
+          </div>
+          <div class="hero-actions">
+            <a class="btn-profile" [routerLink]="['/system-admin/users', user.id]">
+              User Details & Roles →
+            </a>
+          </div>
+        </div>
+
+        <!-- Operational Warning for Unassigned CampusAdmin -->
+        @if (user.roles.includes('CampusAdmin') && activeGrantsCount() === 0) {
+          <div class="warning-callout">
+            <span class="callout-icon">⚠️</span>
+            <div class="callout-content">
+              <strong>Unassigned Campus Administrator</strong>
+              <p>
+                This account holds the <code>CampusAdmin</code> security role, but has zero authorized campuses.
+                They cannot access triage queues, dispatch technicians, or view campus tickets until a campus is granted.
+              </p>
+            </div>
+            <button class="btn btn--primary btn--sm" (click)="openGrantModal()">
+              + Grant Access Now
+            </button>
+          </div>
+        }
+
+        <!-- Permissions Table Section -->
+        <section class="permissions-card">
+          <div class="permissions-card__header">
+            <div>
+              <h3>Granted Campus Boundaries</h3>
+              <p>Permitted operational service areas and authority levels for this account.</p>
+            </div>
+            <button
+              class="btn btn--primary btn--sm"
+              type="button"
+              (click)="openGrantModal()"
+            >
+              + Grant Campus Access
+            </button>
+          </div>
+
+          @if (isLoading()) {
+            <div class="loading-state">
+              <div class="spinner"></div>
+              <p>Loading campus permissions...</p>
+            </div>
+          } @else {
+            <div class="table-container">
+              <table class="access-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Campus Facility</th>
+                    <th scope="col">Granted Authority Level</th>
+                    <th scope="col">Access Status</th>
+                    <th scope="col">Granted Date</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of accessList(); track item.id) {
+                    <tr>
+                      <td>
+                        <div class="campus-cell">
+                          <strong>{{ getCampusName(item) }}</strong>
+                        </div>
+                      </td>
+                      <td>
+                        <span class="access-type-pill" [class.access-type-pill--admin]="item.accessType === 1 || item.accessType === 'CampusAdmin'">
+                          {{ getAccessTypeLabel(item.accessType) }}
+                        </span>
+                      </td>
+                      <td>
+                        <span class="badge-status" [class.badge-status--active]="item.isActive" [class.badge-status--revoked]="!item.isActive">
+                          <span class="status-dot"></span> {{ item.isActive ? 'Active' : 'Revoked' }}
+                        </span>
+                      </td>
+                      <td class="date-cell">{{ item.grantedAtUtc | date: 'mediumDate' }}</td>
+                      <td class="actions-cell">
+                        @if (item.isActive) {
+                          <button class="btn btn--sm btn--danger-outline" (click)="revokeAccess(item)">
+                            Revoke
+                          </button>
+                        } @else {
+                          <button class="btn btn--sm btn--outline" (click)="reactivateAccess(item)">
+                            Reactivate
+                          </button>
+                        }
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="5" class="empty-cell">
+                        <span class="empty-icon">🏢</span>
+                        <strong>No campus permissions assigned</strong>
+                        <p>This user currently has no campus-scoped operational privileges.</p>
+                        <button class="btn btn--primary btn--sm" (click)="openGrantModal()">
+                          Grant First Campus Access
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+      } @else {
+        <div class="no-user-selected-state">
+          <span class="empty-icon">👥</span>
+          <h3>No User Selected</h3>
+          <p>Please select a user account from the list on the left to view and configure their campus access permissions.</p>
+        </div>
+      }
+    </main>
+  </div>
+
+  <!-- Grant Campus Access Modal Dialog -->
+  @if (isModalOpen() && selectedUser(); as user) {
+    <div class="modal-backdrop" (click)="closeModal()">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <header class="modal-card__header">
+          <div>
+            <h2>Grant Campus Access Permission</h2>
+            <p class="modal-subtitle">Target User: <strong>{{ user.firstName }} {{ user.lastName }}</strong> ({{ user.email }})</p>
+          </div>
+          <button class="close-btn" type="button" (click)="closeModal()">&times;</button>
+        </header>
+
+        <div class="modal-card__body">
+          <div class="form-group">
+            <label for="campusSelect">Target Campus Facility</label>
+            <select
+              id="campusSelect"
+              [ngModel]="selectedCampusId()"
+              (ngModelChange)="selectedCampusId.set($event)"
+              class="form-control"
+            >
+              @for (c of campuses(); track c.id) {
+                <option [value]="c.id">{{ c.name }} ({{ c.code }})</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="typeSelect">Operational Access Scope</label>
+            <select
+              id="typeSelect"
+              [ngModel]="selectedAccessType()"
+              (ngModelChange)="selectedAccessType.set(+$event)"
+              class="form-control"
+            >
+              <option [value]="1">Campus Administrator (Triage Queue, Dispatch, Local SLA)</option>
+              <option [value]="2">Staff Member (Departmental Facility Reporting Desk)</option>
+              <option [value]="3">Student (Resident / Student Reporting Desk)</option>
+            </select>
+          </div>
+
+          <div class="grant-info-box">
+            ℹ️ <strong>System Invariant:</strong> Granting access authorizes this user to manage or submit tickets bounded within the selected campus facility.
+          </div>
+        </div>
+
+        <footer class="modal-card__footer">
+          <button type="button" class="btn btn--outline" (click)="closeModal()">Cancel</button>
+          <button
+            type="button"
+            class="btn btn--primary"
+            [disabled]="isSubmitting() || !selectedCampusId()"
+            (click)="submitGrant()"
+          >
+            {{ isSubmitting() ? 'Granting Access...' : 'Confirm Campus Grant' }}
+          </button>
+        </footer>
+      </div>
+    </div>
+  }
+</div>

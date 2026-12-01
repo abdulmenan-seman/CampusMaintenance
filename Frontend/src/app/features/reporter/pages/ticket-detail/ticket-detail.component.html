@@ -1,0 +1,865 @@
+<div class="detail-page">
+  <div class="page-header">
+    <div>
+      <a class="back-link" [routerLink]="backLink()">{{ backLabel() }}</a>
+      @if (ticket(); as t) {
+        <div class="title-row">
+          <h1 class="page-title">{{ t.title }}</h1>
+          <div class="badges-row">
+            <span class="status-badge" [class]="getStatusClass(t.status)">
+              {{ t.status }}
+            </span>
+            <span class="priority-indicator" [class]="getPriorityClass(t.priority)">
+              {{ t.priority }} Priority
+            </span>
+            @if (hasPendingVerification()) {
+              <span class="badge-verification-alert">
+                🔍 Completion Awaiting Verification
+              </span>
+            }
+          </div>
+        </div>
+        <p class="ticket-meta font-mono">
+          Ticket #{{ t.ticketNumber }} &bull; Reported {{ t.createdAt | date:'medium' }}
+        </p>
+      }
+    </div>
+
+    @if (ticket(); as t) {
+      <div class="header-actions">
+        <!-- Reporter Actions -->
+        @if (canEdit()) {
+          <button type="button" class="btn-edit" (click)="openEditModal()">
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="m13.586 3.586a2 2 0 1 1 2.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793 3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
+            </svg>
+            Edit Ticket
+          </button>
+        }
+        @if (t.status === 'Resolved' && isReporter() && !isAdmin()) {
+          <button type="button" class="btn-reopen" (click)="openReopenModal()">
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M4 2a1 1 0 0 1 1 1v2.101a7.002 7.002 0 0 1 11.601 2.566 1 1 0 1 1-1.885.666A5.002 5.002 0 0 0 5.999 7H9a1 1 0 0 1 0 2H4a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm.008 9.047a1 1 0 0 1 1.885-.666A5.002 5.002 0 0 0 14.001 13H11a1 1 0 1 1 0-2h5a1 1 0 0 1 1 1v5a1 1 0 1 1-2 0v-2.101a7.002 7.002 0 0 1-11.601-2.566z" />
+            </svg>
+            Request Reopen
+          </button>
+        }
+
+        <!-- Technician Workflow Actions -->
+        @if (isTechnician()) {
+          @if (t.status === 'Assigned') {
+            <button type="button" class="btn-tech-action btn-tech-start" [disabled]="isSubmittingAction()" (click)="startWorkAsTech()">
+              ▶ Start Work Order
+            </button>
+          }
+          @if (t.status === 'InProgress') {
+            <button type="button" class="btn-tech-action btn-tech-hold" (click)="openHoldModal()">
+              ⏸ Place On Hold
+            </button>
+            <button type="button" class="btn-tech-action btn-tech-complete" (click)="openCompletionModal()">
+              ✓ Submit Work Completion
+            </button>
+          }
+          @if (t.status === 'OnHold') {
+            <button type="button" class="btn-tech-action btn-tech-resume" [disabled]="isSubmittingAction()" (click)="resumeWorkAsTech()">
+              ▶ Resume Work Order
+            </button>
+          }
+        }
+
+        <!-- Administrator Workflow Actions -->
+        @if (isAdmin()) {
+          @if (t.status === 'Submitted') {
+            <button type="button" class="btn-admin-action btn-admin-approve" [disabled]="isSubmittingAction()" (click)="approveAsAdmin()">
+              ✓ Approve Ticket
+            </button>
+            <button type="button" class="btn-admin-action btn-admin-reject" (click)="openAdminRejectModal()">
+              ✕ Reject
+            </button>
+          }
+
+          @if (t.status === 'Approved') {
+            <button type="button" class="btn-admin-action btn-admin-dispatch" (click)="openDispatchModal(false)">
+              Dispatch Technician
+            </button>
+            @if (!t.hasPendingSupportRequest) {
+              <button type="button" class="btn-support" (click)="openRequestSupportModal()">
+                🤝 Request Support
+              </button>
+            }
+            <button type="button" class="btn-admin-action btn-admin-reject" (click)="openAdminRejectModal()">
+              ✕ Reject
+            </button>
+          }
+
+          @if (t.status === 'Assigned' || t.status === 'InProgress' || t.status === 'OnHold') {
+            <button type="button" class="btn-admin-action btn-admin-reassign" (click)="openDispatchModal(true)">
+              Reassign Tech
+            </button>
+            @if (hasPendingVerification() || t.status === 'InProgress') {
+              <button type="button" class="btn-admin-action btn-admin-verify" (click)="openVerifyModal()">
+                Inspect & Verify Work (INV-5.4)
+              </button>
+            }
+          }
+
+          @if (t.status === 'Resolved') {
+            <button type="button" class="btn-reopen btn-reopen--admin" (click)="reopenAsAdmin()">
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M4 2a1 1 0 0 1 1 1v2.101a7.002 7.002 0 0 1 11.601 2.566 1 1 0 1 1-1.885.666A5.002 5.002 0 0 0 5.999 7H9a1 1 0 0 1 0 2H4a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm.008 9.047a1 1 0 0 1 1.885-.666A5.002 5.002 0 0 0 14.001 13H11a1 1 0 1 1 0-2h5a1 1 0 0 1 1 1v5a1 1 0 1 1-2 0v-2.101a7.002 7.002 0 0 1-11.601-2.566z" />
+              </svg>
+              {{ t.hasPendingReopenRequest ? 'Approve Reopen Request' : 'Reopen Ticket' }}
+            </button>
+          }
+        }
+      </div>
+    }
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert-error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  @if (successMessage()) {
+    <div class="alert-success" role="status">{{ successMessage() }}</div>
+  }
+
+  @if (isLoading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Loading ticket details...</p>
+    </div>
+  } @else if (ticket(); as t) {
+    <!-- Reopen Alert Banner -->
+    @if (t.hasPendingReopenRequest) {
+      <div class="reopen-notice-banner">
+        <div class="reopen-notice-icon">⚠️</div>
+        <div class="reopen-notice-content">
+          <h3 class="reopen-notice-title">Reopen Request Pending Review</h3>
+          <p class="reopen-notice-desc">
+            @if (isReporter()) {
+              You submitted a request to reopen this ticket: <em>"{{ t.reopenReason }}"</em>. A campus administrator is reviewing your request.
+            } @else {
+              The reporter reported that the maintenance fault persists: <em>"{{ t.reopenReason }}"</em>
+            }
+          </p>
+        </div>
+        @if (isAdmin()) {
+          <div class="banner-btn-group">
+            <button type="button" class="btn-banner-action" (click)="reopenAsAdmin()">
+              Approve & Reopen
+            </button>
+            <button type="button" class="btn-banner-action btn-banner-action--danger" (click)="openRejectReopenModal()">
+              Decline Request
+            </button>
+          </div>
+        }
+      </div>
+    } @else if (hasDeclinedReopen(); as decl) {
+      <div class="reopen-declined-banner">
+        <div class="declined-icon">ℹ️</div>
+        <div class="declined-content">
+          <h3 class="declined-title">Reopen Request Declined</h3>
+          <p class="declined-desc">
+            Campus Administration reviewed the reopen request and determined:
+            <em>"{{ decl.description }}"</em>.
+            If you need assistance with an additional or separate issue, please submit a new ticket.
+          </p>
+        </div>
+      </div>
+    }
+
+    <!-- Central Support Banner -->
+    @if (t.hasPendingSupportRequest) {
+      <div class="support-notice-banner">
+        <div class="support-icon">🤝</div>
+        <div>
+          <h3 class="support-title">Central Administrator Support Requested</h3>
+          <p class="support-desc">
+            A Campus Administrator requested institution-wide assistance or a specialized technician from Central Administration:
+            <em>"{{ t.supportRequestReason }}"</em>
+          </p>
+          <span class="support-status">Status: Awaiting Central Admin cross-campus specialist dispatch (§2.5)</span>
+        </div>
+      </div>
+    }
+
+    <div class="detail-layout">
+      <!-- Main Content Column -->
+      <div class="main-column">
+        <!-- Issue Description Card -->
+        <div class="content-card">
+          <h2 class="card-title">Issue Description</h2>
+          <p class="description-text">{{ t.description }}</p>
+
+          <div class="meta-grid">
+            <div class="meta-item">
+              <span class="meta-label">CAMPUS</span>
+              <span class="meta-value">{{ t.campusName || 'Campus' }}@if (t.campusCode) { ({{ t.campusCode }}) }</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">BUILDING</span>
+              <span class="meta-value">{{ t.buildingName || 'Building' }}@if (t.buildingCode) { ({{ t.buildingCode }}) }</span>
+            </div>
+            @if (t.room) {
+              <div class="meta-item">
+                <span class="meta-label">ROOM / AREA</span>
+                <span class="meta-value">{{ t.room }}</span>
+              </div>
+            }
+            <div class="meta-item">
+              <span class="meta-label">CATEGORY</span>
+              <span class="meta-value">{{ t.categoryName || 'General Maintenance' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Attachments Card -->
+        @if (attachments().length > 0) {
+          <div class="content-card">
+            <h2 class="card-title">Attachments & Evidence ({{ attachments().length }})</h2>
+            <div class="attachment-list">
+              @for (att of attachments(); track att.id) {
+                <div class="attachment-item">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                  </svg>
+                  <div class="attachment-info">
+                    <p class="attachment-name">{{ att.fileName }}</p>
+                    <small class="attachment-size">{{ (att.fileSizeBytes / 1024).toFixed(1) }} KB</small>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Technician Completion Evidence Inspection Card (INV-5.4) -->
+        @if (completions().length > 0 && canViewInternal()) {
+          <div class="content-card">
+            <h2 class="card-title">Work Order Completion Log (INV-5.4)</h2>
+            @for (comp of completions(); track comp.id) {
+              <div class="completion-log-card" [class.completion-log-card--verified]="comp.verificationStatus === 'Verified'">
+                <div class="comp-log-header">
+                  <strong>Technician: {{ comp.technicianName }}</strong>
+                  <span class="badge" [class.badge-resolved]="comp.verificationStatus === 'Verified'" [class.badge-progress]="comp.verificationStatus === 'Pending'">
+                    Status: {{ comp.verificationStatus }}
+                  </span>
+                </div>
+                <p class="comp-log-notes"><em>Repair Notes:</em> "{{ comp.completionNotes || 'No notes documented.' }}"</p>
+                <div class="comp-log-meta">
+                  <span>Submitted: {{ comp.submittedAtUtc | date:'medium' }}</span>
+                  @if (comp.verifiedByName) {
+                    <span> &bull; Verified by: {{ comp.verifiedByName }} ({{ comp.verifiedAtUtc | date:'short' }})</span>
+                  }
+                </div>
+                @if (comp.verificationNotes) {
+                  <p class="comp-verify-notes"><em>Verification Notes:</em> "{{ comp.verificationNotes }}"</p>
+                }
+              </div>
+            }
+          </div>
+        }
+
+        <!-- Comments Thread -->
+        <div class="content-card">
+          <h2 class="card-title">Discussion & Updates</h2>
+
+          <div class="comments-thread">
+            @if (comments().length === 0) {
+              <p class="comments-empty">No messages yet. Post below to communicate with coordinators.</p>
+            } @else {
+              @for (c of comments(); track c.id) {
+                <div class="comment-bubble" [class.comment-bubble--internal]="c.isInternal">
+                  <div class="comment-header">
+                    <span class="comment-author">{{ c.authorName ?? 'Campus Coordinator' }}</span>
+                    @if (c.isInternal) {
+                      <span class="badge badge--warning">Internal Staff Note</span>
+                    }
+                    <span class="comment-time">{{ c.createdAt | date:'short' }}</span>
+                  </div>
+                  <p class="comment-body">{{ c.content }}</p>
+                </div>
+              }
+            }
+          </div>
+
+          <div class="comment-form">
+            <textarea
+              rows="3"
+              placeholder="Write a message or question about this report..."
+              [ngModel]="newCommentContent()"
+              (ngModelChange)="newCommentContent.set($event)"
+            ></textarea>
+            <div class="comment-form-actions">
+              @if (canViewInternal()) {
+                <label class="internal-toggle">
+                  <input type="checkbox" [checked]="isInternalNote()" (change)="isInternalNote.set(!isInternalNote())" />
+                  <span>Mark as Internal Staff Note</span>
+                </label>
+              }
+              <button
+                type="button"
+                class="btn-send-comment"
+                [disabled]="!newCommentContent().trim() || isAddingComment()"
+                (click)="addComment()"
+              >
+                {{ isAddingComment() ? 'Sending...' : 'Send Message' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Telemetry & Status Timeline -->
+      <div class="side-column">
+        <!-- Supervisory SLA & Assignment Telemetry Card -->
+        <div class="content-card telemetry-card">
+          <h2 class="card-title">SLA & Operational Target</h2>
+          <div class="telemetry-grid">
+            <div class="telemetry-item">
+              <span class="telemetry-label">PRIORITY TARGET</span>
+              <span class="telemetry-value font-bold">
+                {{ slaTargetHours() }} Hours Target ({{ t.priority }})
+              </span>
+            </div>
+
+            <div class="telemetry-item">
+              <span class="telemetry-label">SLA STATUS</span>
+              @if (isSlaBreached()) {
+                <span class="status-pill status-pill--breached">⚠️ SLA Breached</span>
+              } @else if (t.status === 'Resolved') {
+                <span class="status-pill status-pill--met">✅ Resolved Within SLA</span>
+              } @else {
+                <span class="status-pill status-pill--active">⏱ On Track</span>
+              }
+            </div>
+
+            @if (slaDeadline(); as dl) {
+              <div class="telemetry-item">
+                <span class="telemetry-label">TARGET DEADLINE</span>
+                <span class="telemetry-value font-mono">{{ dl | date:'short' }}</span>
+              </div>
+            }
+
+            @if (canViewInternal()) {
+              <div class="telemetry-item">
+                <span class="telemetry-label">ASSIGNED TECHNICIAN</span>
+                <span class="telemetry-value">
+                  {{ latestAssignedTechnician() || (t.status === 'Submitted' || t.status === 'Approved' ? 'Awaiting Dispatch' : 'Unassigned') }}
+                </span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Status Timeline Widget -->
+        <app-status-timeline
+          [currentStatus]="t.status"
+          [createdAt]="t.createdAt"
+          [resolvedAt]="t.resolvedAtUtc"
+          [history]="history()"
+          [supportReason]="t.supportRequestReason"
+          [reopenReason]="t.reopenReason"
+        ></app-status-timeline>
+      </div>
+    </div>
+  }
+
+  <!-- Technician Modal: Place On Hold -->
+  @if (holdModalOpen()) {
+    <div class="modal-backdrop" (click)="closeHoldModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <h2 class="modal-title">Place Work Order On Hold</h2>
+        <p class="modal-desc">Document the operational constraint delaying work (e.g., waiting for parts, room inaccessible):</p>
+        <div class="form-group">
+          <label for="hold-reason">Delay Reason *</label>
+          <textarea
+            id="hold-reason"
+            rows="3"
+            placeholder="e.g. Awaiting delivery of 24V replacement blower capacitor from central inventory."
+            [ngModel]="holdReason()"
+            (ngModelChange)="holdReason.set($event)"
+          ></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" (click)="closeHoldModal()">Cancel</button>
+          <button
+            type="button"
+            class="btn-confirm-submit"
+            [disabled]="!holdReason().trim() || isSubmittingAction()"
+            (click)="confirmHoldAsTech()"
+          >
+            {{ isSubmittingAction() ? 'Saving...' : 'Confirm Hold' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Technician Modal: Submit Completion -->
+  @if (completionModalOpen()) {
+    <div class="modal-backdrop" (click)="closeCompletionModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <h2 class="modal-title">Submit Work Order Completion</h2>
+        <p class="modal-desc">
+          Per invariant INV-5.4, submitting completion records your repair notes for independent supervisor verification:
+        </p>
+        <div class="form-group">
+          <label for="comp-notes">Work Completion Notes *</label>
+          <textarea
+            id="comp-notes"
+            rows="4"
+            placeholder="Document repair actions performed, parts replaced, and operational tests executed..."
+            [ngModel]="completionNotes()"
+            (ngModelChange)="completionNotes.set($event)"
+          ></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" (click)="closeCompletionModal()">Cancel</button>
+          <button
+            type="button"
+            class="btn-confirm-submit"
+            [disabled]="!completionNotes().trim() || isSubmittingAction()"
+            (click)="confirmCompletionAsTech()"
+          >
+            {{ isSubmittingAction() ? 'Submitting...' : 'Submit for Verification' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Admin Modal: Reject Ticket (INV-3.3) -->
+  @if (adminRejectModalOpen()) {
+    <div class="modal-backdrop" (click)="closeAdminRejectModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <h2 class="modal-title text-danger">Reject Maintenance Ticket</h2>
+        <p class="modal-desc">
+          Per invariant INV-3.3, rejecting a ticket requires documenting a valid operational reason sent to the reporter.
+        </p>
+        <div class="form-group">
+          <label for="admin-reject-reason">Mandatory Rejection Reason *</label>
+          <textarea
+            id="admin-reject-reason"
+            rows="3"
+            placeholder="e.g. Duplicate of existing job, outside campus facilities scope, etc."
+            [ngModel]="adminRejectReason()"
+            (ngModelChange)="adminRejectReason.set($event)"
+          ></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" (click)="closeAdminRejectModal()">Cancel</button>
+          <button
+            type="button"
+            class="btn-confirm-danger"
+            [disabled]="!adminRejectReason().trim() || isSubmittingAction()"
+            (click)="confirmAdminReject()"
+          >
+            {{ isSubmittingAction() ? 'Rejecting...' : 'Confirm Rejection' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Admin Modal: Technician Dispatch & Recommendation (§8.3) -->
+  @if (dispatchModalOpen()) {
+    <div class="modal-backdrop" (click)="closeDispatchModal()">
+      <div class="modal-dialog modal-dialog--wide" (click)="$event.stopPropagation()">
+        <h2 class="modal-title">
+          {{ isReassignMode() ? 'Reassign Technician' : 'Technician Dispatch & Recommendation' }}
+        </h2>
+        <p class="modal-desc">
+          {{ isReassignMode()
+            ? 'Select a replacement technician to take over this active maintenance job:'
+            : 'Specialists scored by matching skill category, campus authorization, and active workload balance (§8.3):' }}
+        </p>
+
+        @if (isLoadingTechs()) {
+          <div class="loading-state">
+            <div class="spinner"></div>
+            <p>Calculating recommendation scores...</p>
+          </div>
+        } @else if (recommendedTechs().length === 0) {
+          <div class="empty-state">
+            <p>No active technicians authorized for this campus possess the required qualifications.</p>
+            <button type="button" class="btn-support" (click)="openRequestSupportModal()">
+              🤝 Request Central Support
+            </button>
+          </div>
+        } @else {
+          <div class="techs-list">
+            @for (tech of recommendedTechs(); track tech.technicianProfileId) {
+              <label
+                class="tech-radio-card"
+                [class.tech-radio-card--selected]="selectedTechId() === tech.technicianProfileId"
+                [class.tech-radio-card--disabled]="isReassignMode() && tech.technicianProfileId === currentAssigneeProfileId()"
+              >
+                <input
+                  type="radio"
+                  name="selectedTech"
+                  [value]="tech.technicianProfileId"
+                  [checked]="selectedTechId() === tech.technicianProfileId"
+                  [disabled]="isReassignMode() && tech.technicianProfileId === currentAssigneeProfileId()"
+                  (change)="selectedTechId.set(tech.technicianProfileId)"
+                />
+                <div class="tech-info">
+                  <div class="tech-name-row">
+                    <strong>{{ tech.fullName }}</strong>
+                    @if (isReassignMode() && tech.technicianProfileId === currentAssigneeProfileId()) {
+                      <span class="badge-current-assignee">Currently Assigned</span>
+                    }
+                    @if (tech.isCampusAuthorized) {
+                      <span class="badge-campus-auth">Campus Authorized</span>
+                    } @else {
+                      <span class="badge-cross-campus">Cross-Campus Specialist</span>
+                    }
+                    <span class="score-badge">Score: {{ tech.recommendationScore }}</span>
+                  </div>
+                  <div class="tech-meta">
+                    <span>{{ tech.email }}</span> &bull;
+                    <span>Active Jobs: {{ tech.activeTicketCount }}</span> &bull;
+                    <span>Skills Matched: {{ tech.matchedSkillCount }}/{{ tech.requiredSkillCount }}</span>
+                  </div>
+                  @if (isReassignMode() && tech.technicianProfileId === currentAssigneeProfileId()) {
+                    <div style="font-size: 0.72rem; color: #dc2626; margin-top: 0.2rem;">
+                      Cannot reassign to the currently assigned specialist. Please select a different technician.
+                    </div>
+                  }
+                </div>
+              </label>
+            }
+          </div>
+
+          <div class="form-group" style="margin-top: 1rem;">
+            <label for="dispatch-reason">
+              {{ isReassignMode() ? 'Mandatory Reassignment Reason *' : 'Dispatch Instructions / Notes (Optional)' }}
+            </label>
+            <input
+              id="dispatch-reason"
+              type="text"
+              [placeholder]="isReassignMode() ? 'e.g. Primary technician reassigned / emergency specialist required' : 'e.g. Requires ladder and safety harness'"
+              [ngModel]="dispatchReason()"
+              (ngModelChange)="dispatchReason.set($event)"
+            />
+          </div>
+        }
+
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" (click)="closeDispatchModal()">Cancel</button>
+          <button
+            type="button"
+            class="btn-confirm-submit"
+            [disabled]="!selectedTechId() || (isReassignMode() && selectedTechId() === currentAssigneeProfileId()) || (isReassignMode() && !dispatchReason().trim()) || isSubmittingAction()"
+            (click)="confirmDispatchAsAdmin()"
+          >
+            {{ isSubmittingAction() ? (isReassignMode() ? 'Reassigning...' : 'Dispatching...') : (isReassignMode() ? 'Confirm Reassignment' : 'Confirm Dispatch') }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Admin Modal: Two-Person Verification (INV-5.4) -->
+  @if (verifyModalOpen()) {
+    <div class="modal-backdrop" (click)="closeVerifyModal()">
+      <div class="modal-dialog modal-dialog--wide" (click)="$event.stopPropagation()">
+        <h2 class="modal-title">Two-Person Verification & Sign-Off (INV-5.4)</h2>
+        <p class="modal-desc">
+          Per invariant INV-5.4, independent supervisory review of completion notes is required before resolving a ticket.
+        </p>
+
+        @if (completions().length === 0) {
+          <p class="empty-hint">No completion submission recorded yet for this work order.</p>
+        } @else {
+          @for (comp of completions(); track comp.id) {
+            <div class="comp-inspection-card">
+              <div class="comp-info">
+                <p><strong>Technician:</strong> {{ comp.technicianName }}</p>
+                <p><strong>Submitted:</strong> {{ comp.submittedAtUtc | date:'medium' }}</p>
+                @if (comp.completionNotes) {
+                  <p><strong>Repair Notes:</strong> "{{ comp.completionNotes }}"</p>
+                }
+              </div>
+
+              @if (comp.verificationStatus === 'Verified') {
+                <div class="verified-status-block">
+                  <span class="status-badge badge-resolved">Verified by {{ comp.verifiedByName || 'Supervisor' }}</span>
+                  @if (comp.verificationNotes) {
+                    <p class="text-muted" style="margin-top: 0.25rem;"><em>"{{ comp.verificationNotes }}"</em></p>
+                  }
+                </div>
+              } @else if (isReworkMode()) {
+                <div class="rework-form">
+                  <label for="rework-reason"><strong>Deficiency / Rework Reason *</strong></label>
+                  <textarea
+                    id="rework-reason"
+                    rows="3"
+                    placeholder="Specify why the repair is unsatisfactory and what needs to be redone..."
+                    [ngModel]="reworkReason()"
+                    (ngModelChange)="reworkReason.set($event)"
+                  ></textarea>
+                  <div class="rework-actions">
+                    <button type="button" class="btn-cancel" (click)="isReworkMode.set(false)">Cancel</button>
+                    <button
+                      type="button"
+                      class="btn-confirm-danger"
+                      [disabled]="!reworkReason().trim() || isSubmittingAction()"
+                      (click)="confirmReworkAsAdmin(comp.id)"
+                    >
+                      Return for Rework
+                    </button>
+                  </div>
+                </div>
+              } @else {
+                <div class="form-group" style="margin-top: 0.75rem;">
+                  <label for="verify-notes">Supervisor Verification Notes (Optional)</label>
+                  <textarea
+                    id="verify-notes"
+                    rows="2"
+                    placeholder="Document inspection findings or quality approval..."
+                    [ngModel]="verifyNotes()"
+                    (ngModelChange)="verifyNotes.set($event)"
+                  ></textarea>
+                </div>
+
+                <div class="verify-actions">
+                  <button type="button" class="btn-return-rework" (click)="isReworkMode.set(true)">
+                    Return for Rework
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-verify-resolve"
+                    [disabled]="isSubmittingAction()"
+                    (click)="confirmVerifyAsAdmin(comp.id)"
+                  >
+                    Verify & Resolve Ticket
+                  </button>
+                </div>
+              }
+            </div>
+          }
+        }
+
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" (click)="closeVerifyModal()">Close</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Reporter: Reopen Request Modal -->
+  @if (reopenModalOpen()) {
+    <div class="modal-backdrop" (click)="closeReopenModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <h2 class="modal-title">Request Ticket Reopen</h2>
+        <p class="modal-desc">
+          If the maintenance issue was not fully resolved or has reoccurred, explain the deficiency below. A campus administrator will review your request.
+        </p>
+
+        <div class="form-group">
+          <label for="reopen-reason">Reason for Reopening *</label>
+          <textarea
+            id="reopen-reason"
+            rows="4"
+            placeholder="Please detail why the work is incomplete or still failing..."
+            [ngModel]="reopenReason()"
+            (ngModelChange)="reopenReason.set($event)"
+          ></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" (click)="closeReopenModal()">Cancel</button>
+          <button
+            type="button"
+            class="btn-confirm-reopen"
+            [disabled]="!reopenReason().trim() || isSubmittingReopen()"
+            (click)="submitReopenRequest()"
+          >
+            {{ isSubmittingReopen() ? 'Submitting...' : 'Confirm Reopen Request' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Reporter: Edit Ticket Modal (Spec §4.6) -->
+  @if (editModalOpen()) {
+    <div class="modal-backdrop" (click)="closeEditModal()">
+      <div class="modal-dialog modal-dialog--edit" (click)="$event.stopPropagation()">
+        <h2 class="modal-title">Edit Submitted Ticket</h2>
+        <p class="modal-desc">
+          You can update ticket details while it is awaiting review. Once approved or assigned, modifications require administrator assistance.
+        </p>
+
+        @if (editError()) {
+          <div class="alert-error" role="alert" style="margin-bottom: 1rem;">
+            {{ editError() }}
+          </div>
+        }
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="edit-campus">Campus *</label>
+            <select
+              id="edit-campus"
+              [ngModel]="editCampusId()"
+              (ngModelChange)="onEditCampusChange($event)"
+            >
+              @for (c of editCampuses(); track c.id) {
+                <option [value]="c.id">{{ c.name }} ({{ c.code }})</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="edit-building">Building *</label>
+            <select
+              id="edit-building"
+              [ngModel]="editBuildingId()"
+              (ngModelChange)="editBuildingId.set($event)"
+            >
+              @for (b of editBuildings(); track b.id) {
+                <option [value]="b.id">{{ b.name }} ({{ b.code }})</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="edit-room">Room / Area (Optional)</label>
+            <input
+              id="edit-room"
+              type="text"
+              placeholder="e.g. Lab 204"
+              [ngModel]="editRoom()"
+              (ngModelChange)="editRoom.set($event)"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="edit-category">Category *</label>
+            <select
+              id="edit-category"
+              [ngModel]="editCategoryId()"
+              (ngModelChange)="editCategoryId.set($event)"
+            >
+              @for (cat of editCategories(); track cat.id) {
+                <option [value]="cat.id">{{ cat.name }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="edit-title">Title *</label>
+          <input
+            id="edit-title"
+            type="text"
+            placeholder="Brief summary..."
+            [ngModel]="editTitle()"
+            (ngModelChange)="editTitle.set($event)"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="edit-desc">Detailed Description *</label>
+          <textarea
+            id="edit-desc"
+            rows="4"
+            placeholder="Describe the issue in detail..."
+            [ngModel]="editDescription()"
+            (ngModelChange)="editDescription.set($event)"
+          ></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" (click)="closeEditModal()">Cancel</button>
+          <button
+            type="button"
+            class="btn-confirm-edit"
+            [disabled]="isSubmittingEdit() || !editTitle().trim() || !editDescription().trim()"
+            (click)="submitEdit()"
+          >
+            {{ isSubmittingEdit() ? 'Saving...' : 'Save Changes' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Admin Modal: Decline Reopen Request -->
+  @if (isRejectReopenModalOpen()) {
+    <div class="modal-backdrop" (click)="closeRejectReopenModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <h2 class="modal-title text-danger">Decline Reopen Request</h2>
+        <p class="modal-desc">
+          State the administrative justification for declining this reopen request. The ticket remains in <strong>Resolved</strong> status and the student will receive your explanation.
+        </p>
+
+        <div class="form-group">
+          <label for="reject-reopen-reason">Reason for Declining *</label>
+          <textarea
+            id="reject-reopen-reason"
+            rows="3"
+            placeholder="Explain why the ticket cannot be reopened or why a separate ticket should be submitted..."
+            [ngModel]="rejectReopenReason()"
+            (ngModelChange)="rejectReopenReason.set($event)"
+          ></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" (click)="closeRejectReopenModal()">Cancel</button>
+          <button
+            type="button"
+            class="btn-confirm-danger"
+            [disabled]="isSubmittingRejectReopen() || !rejectReopenReason().trim()"
+            (click)="submitRejectReopen()"
+          >
+            {{ isSubmittingRejectReopen() ? 'Declining...' : 'Confirm Decline' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Admin Modal: Request Central Support Dialog (§2.5) -->
+  @if (requestSupportModalOpen()) {
+    <div class="modal-backdrop" (click)="closeRequestSupportModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <h2 class="modal-title">Request Central Administrator Support</h2>
+        <p class="modal-desc">
+          Request mutual aid, external trade skills, or cross-campus technician dispatch for ticket
+          <strong>#{{ ticket()?.ticketNumber }}</strong>:
+        </p>
+
+        <div class="form-group">
+          <label for="support-reason-text">Reason for Support Request *</label>
+          <textarea
+            id="support-reason-text"
+            rows="3"
+            placeholder="e.g. No certified high-voltage electrician available locally at North Campus."
+            [ngModel]="supportReason()"
+            (ngModelChange)="supportReason.set($event)"
+          ></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" (click)="closeRequestSupportModal()">Cancel</button>
+          <button
+            type="button"
+            class="btn-confirm-reopen"
+            style="background: #7c3aed; color: #ffffff;"
+            [disabled]="!supportReason().trim() || isSubmittingSupport()"
+            (click)="submitSupportRequest()"
+          >
+            {{ isSubmittingSupport() ? 'Submitting...' : 'Submit Support Request' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

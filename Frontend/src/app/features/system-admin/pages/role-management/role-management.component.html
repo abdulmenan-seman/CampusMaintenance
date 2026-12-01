@@ -1,0 +1,316 @@
+<div class="role-mgmt">
+  <header class="role-mgmt__header">
+    <div class="header-titles">
+      <div class="breadcrumb">
+        <a routerLink="/system-admin/dashboard">System Desk</a>
+        <span>/</span>
+        <a routerLink="/system-admin/users">Identity & Access</a>
+        <span>/</span>
+        <span>Role Permissions</span>
+      </div>
+      <h1 class="header-titles__title">Security Role Assignments</h1>
+      <p class="header-titles__subtitle">
+        Assign and manage operational and administrative permissions across the user directory (§15.6)
+      </p>
+    </div>
+  </header>
+
+  @if (successMessage()) {
+    <div class="alert alert--success">
+      <p>{{ successMessage() }}</p>
+      <button type="button" class="alert-dismiss" (click)="successMessage.set('')">×</button>
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="alert alert--danger">
+      <p>{{ errorMessage() }}</p>
+      <button type="button" class="alert-dismiss" (click)="errorMessage.set('')">×</button>
+    </div>
+  }
+
+  <!-- Metrics Overview Row -->
+  <div class="metrics-row">
+    <div class="metric-card" (click)="setFilter('all')" [class.metric-card--active]="activeFilter() === 'all'">
+      <div class="metric-card__header">
+        <span class="metric-card__title">Total Accounts</span>
+        <span class="metric-card__icon metric-card__icon--blue">👥</span>
+      </div>
+      <div class="metric-card__value">{{ totalUsersCount() }}</div>
+      <span class="metric-card__hint">Across all roles</span>
+    </div>
+
+    <div class="metric-card" (click)="setFilter('technician')" [class.metric-card--active]="activeFilter() === 'technician'">
+      <div class="metric-card__header">
+        <span class="metric-card__title">Technicians</span>
+        <span class="metric-card__icon metric-card__icon--emerald">🔧</span>
+      </div>
+      <div class="metric-card__value">{{ technicianCount() }}</div>
+      <span class="metric-card__hint">Trade repair roster</span>
+    </div>
+
+    <div class="metric-card" (click)="setFilter('campus-admin')" [class.metric-card--active]="activeFilter() === 'campus-admin'">
+      <div class="metric-card__header">
+        <span class="metric-card__title">Campus Admins</span>
+        <span class="metric-card__icon metric-card__icon--sky">🏫</span>
+      </div>
+      <div class="metric-card__value">{{ campusAdminCount() }}</div>
+      <span class="metric-card__hint">Local campus dispatch</span>
+    </div>
+
+    <div class="metric-card" (click)="setFilter('central-admin')" [class.metric-card--active]="activeFilter() === 'central-admin'">
+      <div class="metric-card__header">
+        <span class="metric-card__title">Central Admins</span>
+        <span class="metric-card__icon metric-card__icon--indigo">🌐</span>
+      </div>
+      <div class="metric-card__value">{{ centralAdminCount() }}</div>
+      <span class="metric-card__hint">Cross-campus directors</span>
+    </div>
+
+    <div class="metric-card" (click)="setFilter('system-admin')" [class.metric-card--active]="activeFilter() === 'system-admin'">
+      <div class="metric-card__header">
+        <span class="metric-card__title">Root Admins</span>
+        <span class="metric-card__icon metric-card__icon--purple">🔒</span>
+      </div>
+      <div class="metric-card__value">{{ systemAdminCount() }}</div>
+      <span class="metric-card__hint">Platform authority</span>
+    </div>
+  </div>
+
+  <!-- Main Table Section -->
+  <section class="roles-card">
+    <div class="roles-toolbar">
+      <div class="filter-pills">
+        <button
+          type="button"
+          class="filter-pill"
+          [class.filter-pill--active]="activeFilter() === 'all'"
+          (click)="setFilter('all')"
+        >All</button>
+        <button
+          type="button"
+          class="filter-pill"
+          [class.filter-pill--active]="activeFilter() === 'technician'"
+          (click)="setFilter('technician')"
+        >Technicians</button>
+        <button
+          type="button"
+          class="filter-pill"
+          [class.filter-pill--active]="activeFilter() === 'campus-admin'"
+          (click)="setFilter('campus-admin')"
+        >Campus Admins</button>
+        <button
+          type="button"
+          class="filter-pill"
+          [class.filter-pill--active]="activeFilter() === 'central-admin'"
+          (click)="setFilter('central-admin')"
+        >Central Admins</button>
+        <button
+          type="button"
+          class="filter-pill"
+          [class.filter-pill--active]="activeFilter() === 'system-admin'"
+          (click)="setFilter('system-admin')"
+        >System Admins</button>
+      </div>
+
+      <div class="search-wrap">
+        <div class="search-field">
+          <svg class="search-icon" viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="8.7" cy="8.7" r="5.5" />
+            <path d="m13 13 4 4" />
+          </svg>
+          <input
+            type="text"
+            placeholder="Search name, email, role, or ID..."
+            [ngModel]="searchTerm()"
+            (ngModelChange)="searchTerm.set($event)"
+            aria-label="Search users by name, email, role, or ID"
+          />
+          @if (searchTerm()) {
+            <button
+              type="button"
+              class="search-clear-btn"
+              aria-label="Clear search"
+              title="Clear search"
+              (click)="searchTerm.set('')"
+            >×</button>
+          }
+        </div>
+        @if (searchTerm() || activeFilter() !== 'all') {
+          <button type="button" class="btn-clear" (click)="clearFilters()">Reset</button>
+        }
+      </div>
+    </div>
+
+    @if (isLoading()) {
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>Loading security roles directory...</p>
+      </div>
+    } @else {
+      <div class="table-container">
+        <table class="roles-table">
+          <thead>
+            <tr>
+              <th scope="col">User</th>
+              <th scope="col">Email Address</th>
+              <th scope="col">Assigned Security Roles</th>
+              <th scope="col">Permissions & Authorizations</th>
+              <th scope="col"><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (u of filteredUsers(); track u.id) {
+              <tr>
+                <td>
+                  <div class="person-cell">
+                    <span class="person-avatar">{{ u.firstName.slice(0, 1) }}{{ u.lastName.slice(0, 1) }}</span>
+                    <div class="person-meta">
+                      <a class="person-name" [routerLink]="['/system-admin/users', u.id]">
+                        {{ u.firstName }} {{ u.lastName }}
+                      </a>
+                      <span class="person-id">ID: <code>{{ u.universityId }}</code></span>
+                    </div>
+                  </div>
+                </td>
+                <td class="email-cell">{{ u.email }}</td>
+                <td>
+                  <div class="role-badges">
+                    @for (r of u.roles; track r) {
+                      <span class="role-badge" [class]="roleClass(r)">
+                        <span class="role-title">{{ r }}</span>
+                        @if (r === 'SystemAdmin') {
+                          <span class="protected-icon" title="Protected Root Administrator">🔒</span>
+                        } @else {
+                          <button
+                            type="button"
+                            class="role-badge__remove"
+                            [title]="'Remove ' + r + ' role'"
+                            (click)="removeRole(u, r)"
+                          >
+                            &times;
+                          </button>
+                        }
+                      </span>
+                    } @empty {
+                      <span class="no-roles">No roles assigned</span>
+                    }
+                  </div>
+                </td>
+                <td>
+                  <div class="related-links">
+                    @if (u.roles.includes('CampusAdmin')) {
+                      <a
+                        class="related-link related-link--blue"
+                        routerLink="/system-admin/campus-access"
+                        [queryParams]="{ userId: u.id }"
+                      >
+                        Campus Matrix →
+                      </a>
+                    }
+                    @if (u.roles.includes('Technician')) {
+                      <a
+                        class="related-link related-link--emerald"
+                        [routerLink]="['/system-admin/users', u.id]"
+                      >
+                        Skills & Bounds →
+                      </a>
+                    }
+                    @if (!u.roles.includes('CampusAdmin') && !u.roles.includes('Technician')) {
+                      <span class="text-muted">Standard</span>
+                    }
+                  </div>
+                </td>
+                <td class="actions-cell">
+                  <button
+                    class="btn btn--sm btn--primary"
+                    [disabled]="getAvailableRolesForUser(u).length === 0"
+                    (click)="openAddRoleModal(u)"
+                  >
+                    + Add Role
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="empty-cell">
+                  <span class="empty-icon">⌕</span>
+                  <strong>No users match your filter criteria</strong>
+                  <p>Try clearing your search term or selecting "All" roles.</p>
+                  <button type="button" class="btn btn--outline btn--sm" (click)="clearFilters()">
+                    Clear Filters
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <!-- Add Role Modal Dialog -->
+  @if (isModalOpen() && selectedUser(); as user) {
+    <div class="modal-backdrop" (click)="closeModal()">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <header class="modal-card__header">
+          <div>
+            <h2>Assign Security Role</h2>
+            <p class="modal-subtitle">User: <strong>{{ user.firstName }} {{ user.lastName }}</strong> ({{ user.email }})</p>
+          </div>
+          <button class="close-btn" type="button" (click)="closeModal()">&times;</button>
+        </header>
+
+        <div class="modal-card__body">
+          @if (getAvailableRolesForUser(user).length === 0) {
+            <div class="info-notice">
+              This user already holds all available assignable roles.
+            </div>
+          } @else {
+            <div class="form-group">
+              <label for="roleSelect">Select Security Role to Grant</label>
+              <select
+                id="roleSelect"
+                [ngModel]="roleToAdd()"
+                (ngModelChange)="roleToAdd.set($event)"
+                class="form-control"
+              >
+                @for (r of getAvailableRolesForUser(user); track r) {
+                  <option [value]="r">{{ roleDefinitions[r]?.title || r }} ({{ r }})</option>
+                }
+              </select>
+            </div>
+
+            <!-- Live Role Capability Preview Card -->
+            @if (roleDefinitions[roleToAdd()]; as selectedDef) {
+              <div class="role-preview-card" [class]="roleClass(roleToAdd())">
+                <div class="role-preview-header">
+                  <span class="preview-title">{{ selectedDef.title }}</span>
+                  <span class="preview-scope">{{ selectedDef.scope }}</span>
+                </div>
+                <p class="preview-desc">{{ selectedDef.description }}</p>
+                @if (selectedDef.requiresCampus) {
+                  <div class="campus-warning">
+                    ⚠️ <strong>Next Step Required:</strong> After assigning this role, you must authorize this user for a designated campus in the <a routerLink="/system-admin/campus-access" (click)="closeModal()">Campus Access Matrix</a>.
+                  </div>
+                }
+              </div>
+            }
+          }
+        </div>
+
+        <footer class="modal-card__footer">
+          <button type="button" class="btn btn--outline" (click)="closeModal()">Cancel</button>
+          <button
+            type="button"
+            class="btn btn--primary"
+            [disabled]="isSubmitting() || getAvailableRolesForUser(user).length === 0"
+            (click)="addRole()"
+          >
+            {{ isSubmitting() ? 'Granting Role...' : 'Confirm Role Assignment' }}
+          </button>
+        </footer>
+      </div>
+    </div>
+  }
+</div>

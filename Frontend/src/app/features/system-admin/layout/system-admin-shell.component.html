@@ -1,0 +1,126 @@
+<div class="admin-shell">
+  <header class="topbar">
+    <div class="topbar__brand">
+      <button
+        class="icon-button menu-button"
+        type="button"
+        aria-label="Toggle navigation"
+        [attr.aria-expanded]="sidebarOpen()"
+        (click)="toggleSidebar()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+
+      <a class="brand" routerLink="/system-admin/dashboard" (click)="closeMobileSidebar()">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32">
+            <path d="M16 3 28 9.5v13L16 29 4 22.5v-13L16 3Z" />
+            <path d="M11 16h10M16 11v10" />
+          </svg>
+        </span>
+        <span class="brand__name">FixMyCampus</span>
+      </a>
+    </div>
+
+    <div class="topbar__context">
+      <span class="context-divider"></span>
+      <span>System Admin Portal</span>
+    </div>
+
+    <div class="topbar__account">
+      <button
+        class="account-button"
+        type="button"
+        aria-label="Open account menu"
+        [attr.aria-expanded]="accountMenuOpen()"
+        (click)="toggleAccountMenu()"
+      >
+        <span class="avatar">{{ (currentUser()?.email ?? 'A').slice(0, 1).toUpperCase() }}</span>
+        <span class="account-button__label">Account</span>
+        <svg class="chevron" viewBox="0 0 20 20" aria-hidden="true">
+          <path d="m5 7 5 5 5-5" />
+        </svg>
+      </button>
+
+      @if (accountMenuOpen()) {
+        <div class="account-menu">
+          <p class="account-menu__eyebrow">SIGNED IN AS</p>
+          <p class="account-menu__email">{{ currentUser()?.email }}</p>
+          <p class="account-menu__role">{{ currentUser()?.roles?.join(', ') }}</p>
+          <p class="account-menu__id">ID · {{ currentUser()?.userId }}</p>
+          <button type="button" class="logout-button" (click)="logout()">
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M8 3H4v14h4M11 6l4 4-4 4m4-4H7" />
+            </svg>
+            Sign out
+          </button>
+        </div>
+      }
+    </div>
+  </header>
+
+  @if (logoutError()) {
+    <div class="shell-notice" role="status">{{ logoutError() }}</div>
+  }
+
+  <div class="shell-body">
+    @if (mobileSidebarOpen()) {
+      <button
+        class="sidebar-scrim"
+        type="button"
+        aria-label="Close navigation"
+        (click)="closeMobileSidebar()"
+      ></button>
+    }
+
+    <aside
+      class="sidebar"
+      [class.sidebar--collapsed]="!sidebarOpen()"
+      [class.sidebar--mobile-open]="mobileSidebarOpen()"
+      aria-label="Main navigation"
+    >
+      <p class="sidebar__section">WORKSPACE</p>
+      <nav class="nav-list">
+        <a
+          class="nav-item"
+          routerLink="/system-admin/dashboard"
+          routerLinkActive="nav-item--active"
+          ariaCurrentWhenActive="page"
+          (click)="closeMobileSidebar()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+          <span class="nav-item__label">Dashboard</span>
+        </a>
+        <a
+          class="nav-item"
+          routerLink="/system-admin/users"
+          routerLinkActive="nav-item--active"
+          ariaCurrentWhenActive="page"
+          (click)="closeMobileSidebar()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="9" cy="8" r="3.5" />
+            <path d="M2.8 20a6.2 6.2 0 0 1 12.4 0M16 5.2a3.5 3.5 0 0 1 0 6.8m1.1 2.2a6.1 6.1 0 0 1 4.1 5.8" />
+          </svg>
+          <span class="nav-item__label">User management</span>
+        </a>
+      </nav>
+
+      <div class="sidebar__footer">
+        <span class="online-dot"></span>
+        <span class="sidebar__footer-label">System operational</span>
+      </div>
+    </aside>
+
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

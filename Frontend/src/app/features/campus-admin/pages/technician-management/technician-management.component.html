@@ -1,0 +1,347 @@
+<div class="tech-roster-page">
+  <div class="page-header">
+    <div>
+      <p class="eyebrow">FACILITIES OPERATIONS</p>
+      <h1 class="page-title">Technicians Roster & Qualifications</h1>
+      <p class="page-subtitle">
+        Manage trade certifications, campus service boundaries, and field availability for intelligent work order dispatch.
+      </p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn-refresh" (click)="loadAllData()">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
+        </svg>
+        Refresh Roster
+      </button>
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert-error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  @if (successMessage()) {
+    <div class="alert-success" role="status">{{ successMessage() }}</div>
+  }
+
+  <!-- Filter & Search Toolbar -->
+  <div class="toolbar-card">
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="8"/>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input
+        type="text"
+        placeholder="Search technician by name, badge, or email..."
+        [ngModel]="searchTerm()"
+        (ngModelChange)="searchTerm.set($event)"
+      />
+    </div>
+
+    <div class="filters-row">
+      <!-- Skill Filter -->
+      <select
+        [ngModel]="filterSkillId()"
+        (ngModelChange)="filterSkillId.set($event)"
+        class="filter-select"
+      >
+        <option value="">All Trade Skills</option>
+        @for (skill of allSkills(); track skill.id) {
+          <option [value]="skill.id">{{ skill.name }}</option>
+        }
+      </select>
+
+      <!-- Campus Filter -->
+      <select
+        [ngModel]="filterCampusId()"
+        (ngModelChange)="filterCampusId.set($event)"
+        class="filter-select"
+      >
+        <option value="">{{ canManageCampuses() ? 'All Institutional Campuses' : (allCampuses().length > 1 ? 'All My Campuses' : 'All Authorized Campuses') }}</option>
+        @for (campus of allCampuses(); track campus.id) {
+          <option [value]="campus.id">{{ campus.name }} ({{ campus.code }})</option>
+        }
+      </select>
+
+      <!-- Duty Status Filter -->
+      <select
+        [ngModel]="filterDutyStatus()"
+        (ngModelChange)="filterDutyStatus.set($event)"
+        class="filter-select"
+      >
+        <option value="all">All Duty Statuses</option>
+        <option value="active">Active On-Duty</option>
+        <option value="inactive">Off-Duty / On Leave</option>
+      </select>
+
+      <!-- Multi-Campus Filter (§15.5 item 4) -->
+      <button
+        type="button"
+        class="filter-pill-btn"
+        (click)="toggleMultiCampusFilter()"
+        style="padding: 0.45rem 0.85rem; border-radius: 6px; font-size: 0.82rem; font-weight: 600; cursor: pointer; border: 1px solid #cbd5e1; display: inline-flex; align-items: center; gap: 0.4rem;"
+        [style.background]="filterMultiCampusOnly() ? '#eff6ff' : '#ffffff'"
+        [style.color]="filterMultiCampusOnly() ? '#1d4ed8' : '#475569'"
+        [style.border-color]="filterMultiCampusOnly() ? '#3b82f6' : '#cbd5e1'"
+        title="Filter technicians authorized for more than one campus"
+      >
+        🌐 Cross-Campus Specialists Only
+      </button>
+    </div>
+  </div>
+
+  <!-- Roster Table -->
+  <div class="content-card">
+    @if (isLoading()) {
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>Loading technician roster and active qualifications...</p>
+      </div>
+    } @else if (filteredTechnicians().length === 0) {
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
+        </svg>
+        <h3>No Technicians Found</h3>
+        <p>No technician records matched your search filters. Try adjusting your filter parameters.</p>
+      </div>
+    } @else {
+      <div class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Technician Specialist</th>
+              <th>Badge ID</th>
+              <th>Qualified Trade Skills</th>
+              <th>Authorized Campuses</th>
+              <th>Active Workload</th>
+              <th>Duty Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (tech of filteredTechnicians(); track tech.id) {
+              <tr>
+                <td>
+                  <div class="user-cell">
+                    <span class="user-avatar">
+                      {{ (tech.fullName || 'T').slice(0, 1) }}
+                    </span>
+                    <div class="user-info">
+                      <strong class="user-name">{{ tech.fullName || 'Unassigned Staff' }}</strong>
+                      <small class="user-email">{{ tech.email || '—' }}</small>
+                    </div>
+                  </div>
+                </td>
+
+                <td>
+                  <span class="badge-code font-mono">
+                    {{ tech.employeeIdentifier || '—' }}
+                  </span>
+                </td>
+
+                <td>
+                  <div class="chips-container">
+                    @for (skillId of tech.skillIds || []; track skillId) {
+                      <span class="skill-chip">{{ getSkillName(skillId) }}</span>
+                    } @empty {
+                      <span class="empty-warn">No trade skills</span>
+                    }
+                  </div>
+                </td>
+
+                <td>
+                  <div class="chips-container">
+                    @if ((tech.authorizedCampusIds || []).length > 1) {
+                      <div style="margin-bottom: 4px;">
+                        <span class="badge" style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; font-size: 0.72rem; padding: 2px 6px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;">
+                          🌐 Multi-Campus ({{ tech.authorizedCampusIds?.length }})
+                        </span>
+                      </div>
+                    }
+                    <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                      @for (campusId of tech.authorizedCampusIds || []; track campusId) {
+                        <span class="campus-chip">{{ getCampusLabel(campusId) }}</span>
+                      } @empty {
+                        <span class="empty-danger">No campus access</span>
+                      }
+                    </div>
+                  </div>
+                </td>
+
+                <td>
+                  <span
+                    class="workload-pill"
+                    [class.workload-pill--busy]="tech.activeTicketCount > 2"
+                    [class.workload-pill--moderate]="tech.activeTicketCount > 0 && tech.activeTicketCount <= 2"
+                  >
+                    {{ tech.activeTicketCount }} Active {{ tech.activeTicketCount === 1 ? 'Job' : 'Jobs' }}
+                  </span>
+                </td>
+
+                <td>
+                  <button
+                    type="button"
+                    class="duty-toggle"
+                    [class.duty-toggle--active]="tech.isActive"
+                    (click)="toggleDutyStatusDirect(tech, $event)"
+                    [title]="tech.isActive ? 'Click to mark Off-Duty' : 'Click to mark Active'"
+                  >
+                    <span class="duty-dot"></span>
+                    <span>{{ tech.isActive ? 'On-Duty' : 'Off-Duty' }}</span>
+                  </button>
+                </td>
+
+                <td>
+                  <button
+                    type="button"
+                    class="btn-edit-qualifications"
+                    (click)="openEditModal(tech)"
+                  >
+                    Manage
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+  <!-- Manage Qualifications Modal Dialog -->
+  @if (isEditModalOpen() && selectedTech(); as tech) {
+    <div class="modal-backdrop" (click)="closeEditModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div>
+            <h2 class="modal-title">Manage Qualifications</h2>
+            <p class="modal-subtitle">
+              {{ tech.fullName || 'Technician' }} &bull; {{ tech.email }}
+            </p>
+          </div>
+          <button type="button" class="btn-close" (click)="closeEditModal()">×</button>
+        </div>
+
+        <div class="modal-body">
+          <!-- Duty Status Toggle -->
+          <div class="form-section">
+            <label class="section-title">Operational Availability</label>
+            <div class="duty-radio-group">
+              <label class="radio-card" [class.radio-card--selected]="editIsActive()">
+                <input
+                  type="radio"
+                  name="dutyStatus"
+                  [checked]="editIsActive()"
+                  (change)="editIsActive.set(true)"
+                />
+                <div>
+                  <strong>Active for Dispatch</strong>
+                  <p>Eligible for automated ticket recommendations and dispatch.</p>
+                </div>
+              </label>
+
+              <label class="radio-card" [class.radio-card--selected]="!editIsActive()">
+                <input
+                  type="radio"
+                  name="dutyStatus"
+                  [checked]="!editIsActive()"
+                  (change)="editIsActive.set(false)"
+                />
+                <div>
+                  <strong>Off-Duty / On Leave</strong>
+                  <p>Excluded from dispatch recommendations until reactivated.</p>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Trade Skills Section (Spec §4.11) -->
+          <div class="form-section">
+            <div class="section-header-flex">
+              <label class="section-title">Trade Skills & Qualifications (§4.11)</label>
+              <span class="counter-badge">{{ editSelectedSkillIds().size }} Selected</span>
+            </div>
+            <p class="section-hint">Check all trade specialties this technician is certified or permitted to perform:</p>
+
+            <div class="checkbox-grid">
+              @for (skill of allSkills(); track skill.id) {
+                <label
+                  class="checkbox-card"
+                  [class.checkbox-card--checked]="editSelectedSkillIds().has(skill.id)"
+                >
+                  <input
+                    type="checkbox"
+                    [checked]="editSelectedSkillIds().has(skill.id)"
+                    (change)="toggleSkillSelection(skill.id)"
+                  />
+                  <span>{{ skill.name }}</span>
+                </label>
+              }
+            </div>
+          </div>
+
+          <!-- Campus Authorizations Section (Spec §3.3) -->
+          <div class="form-section">
+            <div class="section-header-flex">
+              <label class="section-title">Authorized Campuses (§3.3)</label>
+              <span class="counter-badge counter-badge--emerald">{{ editSelectedCampusIds().size }} Authorized</span>
+            </div>
+
+            @if (canManageCampuses()) {
+              <p class="section-hint">Select the campus locations where this technician is authorized to service tickets:</p>
+
+              <div class="checkbox-grid">
+                @for (campus of allCampuses(); track campus.id) {
+                  <label
+                    class="checkbox-card"
+                    [class.checkbox-card--checked]="editSelectedCampusIds().has(campus.id)"
+                  >
+                    <input
+                      type="checkbox"
+                      [checked]="editSelectedCampusIds().has(campus.id)"
+                      (change)="toggleCampusSelection(campus.id)"
+                    />
+                    <span>{{ campus.name }} ({{ campus.code }})</span>
+                  </label>
+                }
+              </div>
+            } @else {
+              <div class="campus-readonly-notice">
+                <div class="notice-badge">
+                  <span aria-hidden="true">🔒</span>
+                  <span><strong>Central Governance Policy (§2.5):</strong> Campus authorizations are governed centrally by Institutional Leadership. Campus Administrators cannot grant or alter cross-campus authorizations.</span>
+                </div>
+                <div class="chips-container" style="margin-top: 0.75rem;">
+                  @for (campusId of (selectedTech()?.authorizedCampusIds || []); track campusId) {
+                    <span class="campus-chip">{{ getCampusLabel(campusId) }}</span>
+                  } @empty {
+                    <span class="empty-danger">No campus access authorized</span>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" [disabled]="isSaving()" (click)="closeEditModal()">
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="btn-save"
+            [disabled]="isSaving()"
+            (click)="saveQualifications()"
+          >
+            {{ isSaving() ? 'Saving...' : (canManageCampuses() ? 'Save Qualifications & Campuses' : 'Save Qualifications') }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

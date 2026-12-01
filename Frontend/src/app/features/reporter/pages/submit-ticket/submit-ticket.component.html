@@ -1,0 +1,183 @@
+<div class="submit-page">
+  <div class="page-header">
+    <div>
+      <a class="back-link" routerLink="/reporter/dashboard">&larr; Back to Dashboard</a>
+      <h1 class="page-title">Report Maintenance Issue</h1>
+      <p class="page-subtitle">Submit a request to university facilities. Technicians will be dispatched following review.</p>
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert-error" role="alert">
+      {{ errorMessage() }}
+    </div>
+  }
+
+  @if (isLoadingOptions()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Loading university facilities data...</p>
+    </div>
+  } @else {
+    <div class="form-card">
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <!-- Location Section -->
+        <fieldset class="form-section">
+          <legend class="section-title">1. Location Details</legend>
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="campus">Campus *</label>
+              <select id="campus" formControlName="campusId">
+                <option value="" disabled>Select campus...</option>
+                @for (c of campuses(); track c.id) {
+                  <option [value]="c.id">{{ c.name }} ({{ c.code }})</option>
+                }
+              </select>
+              @if (form.controls.campusId.invalid && form.controls.campusId.touched) {
+                <span class="field-error">Please select a campus</span>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="building">Building *</label>
+              <select
+                id="building"
+                formControlName="buildingId"
+                [disabled]="buildings().length === 0"
+              >
+                <option value="" disabled>
+                  {{ buildings().length === 0 ? 'Select campus first...' : 'Select building...' }}
+                </option>
+                @for (b of buildings(); track b.id) {
+                  <option [value]="b.id">{{ b.name }} ({{ b.code }})</option>
+                }
+              </select>
+              @if (form.controls.buildingId.invalid && form.controls.buildingId.touched) {
+                <span class="field-error">Please select a building</span>
+              }
+            </div>
+          </div>
+
+          <div class="form-group room-group">
+            <label for="room">Room or Area (Optional)</label>
+            <input
+              id="room"
+              type="text"
+              placeholder="e.g. Lab 304, North Stairwell, Restroom 2F"
+              formControlName="room"
+            />
+          </div>
+        </fieldset>
+
+        <!-- Category & Priority Section -->
+        <fieldset class="form-section">
+          <legend class="section-title">2. Issue Classification</legend>
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="category">Category *</label>
+              <select id="category" formControlName="categoryId">
+                <option value="" disabled>Select category...</option>
+                @for (cat of categories(); track cat.id) {
+                  <option [value]="cat.id">{{ cat.name }}</option>
+                }
+              </select>
+              @if (form.controls.categoryId.invalid && form.controls.categoryId.touched) {
+                <span class="field-error">Please select a maintenance category</span>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="priority">Urgency / Priority</label>
+              <select id="priority" formControlName="priority">
+                <option value="Low">Low - Cosmetic or non-urgent</option>
+                <option value="Medium">Medium - Standard repair needed</option>
+                <option value="High">High - Impairs university activities</option>
+                <option value="Critical">Critical - Safety hazard or immediate emergency</option>
+              </select>
+            </div>
+          </div>
+        </fieldset>
+
+        <!-- Issue Details Section -->
+        <fieldset class="form-section">
+          <legend class="section-title">3. Describe the Problem</legend>
+          <div class="form-group">
+            <label for="title">Title *</label>
+            <input
+              id="title"
+              type="text"
+              placeholder="e.g. Water leak under sink in 2nd floor restroom"
+              formControlName="title"
+            />
+            @if (form.controls.title.invalid && form.controls.title.touched) {
+              <span class="field-error">Title must be between 5 and 100 characters</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="description">Detailed Description *</label>
+            <textarea
+              id="description"
+              rows="5"
+              placeholder="Describe what is wrong, when it started, and any symptoms or safety concerns..."
+              formControlName="description"
+            ></textarea>
+            @if (form.controls.description.invalid && form.controls.description.touched) {
+              <span class="field-error">Description must be between 10 and 2000 characters</span>
+            }
+          </div>
+
+          <!-- Attachment Upload Section -->
+          <div class="form-group">
+            <label>Photo or Document Evidence (Optional)</label>
+            <div class="upload-dropzone">
+              @if (selectedFile(); as file) {
+                <div class="file-preview">
+                  <div class="file-info">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                      <polyline points="14 2 14 8 20 8" />
+                    </svg>
+                    <div>
+                      <p class="file-name">{{ file.name }}</p>
+                      <small class="file-size">{{ (file.size / 1024).toFixed(1) }} KB</small>
+                    </div>
+                  </div>
+                  <button type="button" class="btn-remove-file" (click)="removeFile()">Remove</button>
+                </div>
+              } @else {
+                <label for="file-input" class="upload-label">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="17 8 12 3 7 8" />
+                    <line x1="12" y1="3" x2="12" y2="15" />
+                  </svg>
+                  <span>Click to attach photo or file</span>
+                  <small>JPEG, PNG, or PDF up to 10MB</small>
+                  <input
+                    id="file-input"
+                    type="file"
+                    accept="image/png, image/jpeg, application/pdf"
+                    (change)="onFileSelected($event)"
+                  />
+                </label>
+              }
+            </div>
+          </div>
+        </fieldset>
+
+        <!-- Action Buttons -->
+        <div class="form-actions">
+          <a class="btn-cancel" routerLink="/reporter/dashboard">Cancel</a>
+          <button
+            type="submit"
+            class="btn-submit"
+            [disabled]="form.invalid || isSubmitting()"
+          >
+            {{ isSubmitting() ? 'Submitting Request...' : 'Submit Report' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+</div>

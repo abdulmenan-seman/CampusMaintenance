@@ -1,0 +1,205 @@
+<div class="sla-policies">
+  <header class="sla-policies__header">
+    <div class="header-titles">
+      <div class="breadcrumb">
+        <a routerLink="/central-admin/dashboard">Central Desk</a>
+        <span>/</span>
+        <span>SLA Engine</span>
+      </div>
+      <h1 class="header-titles__title">Service Level Agreement (SLA) Policies</h1>
+      <p class="header-titles__subtitle">
+        Configure institutional response, resolution deadlines, and warning thresholds (§7.2, §15.5)
+      </p>
+    </div>
+    <button class="btn btn--primary" (click)="openCreateModal()">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="12" y1="5" x2="12" y2="19"/>
+        <line x1="5" y1="12" x2="19" y2="12"/>
+      </svg>
+      New SLA Policy
+    </button>
+  </header>
+
+  @if (successMessage()) {
+    <div class="alert alert--success">
+      <p>{{ successMessage() }}</p>
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="alert alert--danger">
+      <p>{{ errorMessage() }}</p>
+    </div>
+  }
+
+  @if (isLoading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Loading SLA policy configurations...</p>
+    </div>
+  } @else {
+    <div class="table-container">
+      <table class="policies-table">
+        <thead>
+          <tr>
+            <th>Policy Name</th>
+            <th>Applicable Priority</th>
+            <th>Scope (Campus / Category)</th>
+            <th>Response Target</th>
+            <th>Resolution Target</th>
+            <th>Warning Threshold</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of policies(); track p.id) {
+            <tr>
+              <td class="policy-name-cell">
+                <strong>{{ p.name }}</strong>
+              </td>
+              <td>
+                <span class="badge badge--priority-{{ p.priority | lowercase }}">{{ p.priority }}</span>
+              </td>
+              <td>
+                <div class="scope-tags">
+                  <span class="scope-tag" [class.scope-tag--global]="!p.campusId">
+                    {{ p.campusName || getCampusName(p.campusId) }}
+                  </span>
+                  <span class="scope-tag" [class.scope-tag--global]="!p.categoryId">
+                    {{ p.categoryName || getCategoryName(p.categoryId) }}
+                  </span>
+                </div>
+              </td>
+              <td>{{ p.responseTargetHours }} hours</td>
+              <td>{{ p.resolutionTargetHours }} hours</td>
+              <td>
+                <span class="threshold-pill">{{ p.warningThresholdPercentage }}% of target</span>
+              </td>
+              <td>
+                <span class="badge" [class.badge--active]="p.isActive" [class.badge--inactive]="!p.isActive">
+                  {{ p.isActive ? 'Active' : 'Inactive' }}
+                </span>
+              </td>
+              <td>
+                <div class="action-buttons">
+                  <button class="btn btn--sm btn--outline" (click)="openEditModal(p)">Edit</button>
+                  @if (p.isActive) {
+                    <button class="btn btn--sm btn--danger-outline" (click)="deletePolicy(p)">Deactivate</button>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="8" class="empty-cell">
+                <p>No SLA policies configured yet. Click "New SLA Policy" to create one.</p>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <!-- Create/Edit Modal -->
+  @if (isModalOpen()) {
+    <div class="modal-backdrop" (click)="closeModal()">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <header class="modal-card__header">
+          <h2>{{ editingPolicyId() ? 'Edit SLA Policy' : 'Create SLA Policy' }}</h2>
+          <button class="close-btn" (click)="closeModal()">&times;</button>
+        </header>
+
+        <form [formGroup]="policyForm" (ngSubmit)="onSubmit()" class="modal-card__body">
+          <div class="form-group">
+            <label for="policyName">Policy Name</label>
+            <input
+              id="policyName"
+              type="text"
+              formControlName="name"
+              placeholder="e.g. Critical Safety & Infrastructure SLA"
+              class="form-control"
+            />
+          </div>
+
+          @if (!editingPolicyId()) {
+            <div class="form-group">
+              <label for="policyPriority">Priority Level</label>
+              <select id="policyPriority" formControlName="priority" class="form-control">
+                <option value="Low">Low</option>
+                <option value="Medium">Medium</option>
+                <option value="High">High</option>
+                <option value="Critical">Critical</option>
+              </select>
+            </div>
+          }
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="policyCampus">Campus Scope</label>
+              <select id="policyCampus" formControlName="campusId" class="form-control">
+                <option value="">All Institutional Campuses (Global)</option>
+                @for (c of campuses(); track c.id) {
+                  <option [value]="c.id">{{ c.name }}</option>
+                }
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="policyCategory">Category Scope</label>
+              <select id="policyCategory" formControlName="categoryId" class="form-control">
+                <option value="">All Maintenance Categories (Global)</option>
+                @for (cat of categories(); track cat.id) {
+                  <option [value]="cat.id">{{ cat.name }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="respHours">Response Target (Hours)</label>
+              <input
+                id="respHours"
+                type="number"
+                formControlName="responseTargetHours"
+                min="1"
+                class="form-control"
+              />
+            </div>
+            <div class="form-group">
+              <label for="resHours">Resolution Target (Hours)</label>
+              <input
+                id="resHours"
+                type="number"
+                formControlName="resolutionTargetHours"
+                min="1"
+                class="form-control"
+              />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="warnThreshold">Warning Alert Threshold (%)</label>
+            <input
+              id="warnThreshold"
+              type="number"
+              formControlName="warningThresholdPercentage"
+              min="10"
+              max="99"
+              class="form-control"
+            />
+            <small class="form-text">Triggers a warning notification when elapsed time reaches this percentage of resolution target.</small>
+          </div>
+
+          <footer class="modal-card__footer">
+            <button type="button" class="btn btn--outline" (click)="closeModal()">Cancel</button>
+            <button type="submit" class="btn btn--primary" [disabled]="isSubmitting() || policyForm.invalid">
+              {{ isSubmitting() ? 'Saving...' : 'Save Policy' }}
+            </button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  }
+</div>

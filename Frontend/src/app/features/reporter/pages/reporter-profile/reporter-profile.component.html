@@ -1,0 +1,103 @@
+<div class="profile-page">
+  <div class="page-header">
+    <h1 class="page-title">My Account & Profile</h1>
+    <p class="page-subtitle">Manage your credentials, view assigned roles, and configure preferences.</p>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert-error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  @if (successMessage()) {
+    <div class="alert-success" role="status">{{ successMessage() }}</div>
+  }
+
+  <div class="profile-grid">
+    <!-- Account Overview Card -->
+    <div class="content-card">
+      <h2 class="card-title">Identity & Roles</h2>
+      <div class="user-avatar-row">
+        <div class="large-avatar">
+          {{ (user()?.email ?? 'U').slice(0, 1).toUpperCase() }}
+        </div>
+        <div>
+          <p class="user-email">{{ user()?.email }}</p>
+          <span class="user-id font-mono">ID: {{ user()?.userId }}</span>
+        </div>
+      </div>
+
+      <div class="roles-section">
+        <span class="section-label">ASSIGNED SYSTEM ROLES</span>
+        <div class="roles-pills">
+          @for (role of user()?.roles ?? []; track role) {
+            <span class="role-pill">{{ role }}</span>
+          }
+        </div>
+      </div>
+
+      <div class="quick-links">
+        <span class="section-label">NOTIFICATION SETTINGS</span>
+        <p class="quick-links-desc">Customize which ticket updates you receive via in-app alerts and email.</p>
+        <a class="btn-outline" routerLink="/profile/notifications">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M10 2a6 6 0 0 0-6 6v3.586l-.707.707A1 1 0 0 0 4 14h12a1 1 0 0 0 .707-1.707L16 11.586V8a6 6 0 0 0-6-6ZM10 18a3 3 0 0 1-3-3h6a3 3 0 0 1-3 3Z" />
+          </svg>
+          Configure Notification Preferences
+        </a>
+      </div>
+    </div>
+
+    <!-- Password Change Card -->
+    <div class="content-card">
+      <h2 class="card-title">Update Password</h2>
+      <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
+        <div class="form-group">
+          <label for="current-pwd">Current Password *</label>
+          <input
+            id="current-pwd"
+            type="password"
+            autocomplete="current-password"
+            formControlName="currentPassword"
+          />
+          @if (passwordForm.controls.currentPassword.invalid && passwordForm.controls.currentPassword.touched) {
+            <span class="field-error">Current password is required</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="new-pwd">New Password *</label>
+          <input
+            id="new-pwd"
+            type="password"
+            autocomplete="new-password"
+            formControlName="newPassword"
+          />
+          @if (passwordForm.controls.newPassword.invalid && passwordForm.controls.newPassword.touched) {
+            <span class="field-error">New password must be at least 8 characters</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="confirm-pwd">Confirm New Password *</label>
+          <input
+            id="confirm-pwd"
+            type="password"
+            autocomplete="new-password"
+            formControlName="confirmNewPassword"
+          />
+          @if (passwordForm.controls.confirmNewPassword.invalid && passwordForm.controls.confirmNewPassword.touched) {
+            <span class="field-error">Please confirm your new password</span>
+          }
+        </div>
+
+        <button
+          type="submit"
+          class="btn-submit"
+          [disabled]="passwordForm.invalid || isSubmitting()"
+        >
+          {{ isSubmitting() ? 'Updating Password...' : 'Save New Password' }}
+        </button>
+      </form>
+    </div>
+  </div>
+</div>

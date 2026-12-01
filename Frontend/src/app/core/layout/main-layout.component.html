@@ -1,0 +1,23 @@
+<div class="layout-container">
+  <app-topbar (toggleMenu)="toggleSidebar()" />
+
+  <div class="layout-body">
+    @if (mobileSidebarOpen()) {
+      <div
+        class="layout-scrim"
+        role="presentation"
+        (click)="closeMobileSidebar()"
+      ></div>
+    }
+
+    <app-sidebar
+      [isOpen]="sidebarOpen()"
+      [isMobileOpen]="mobileSidebarOpen()"
+      (closeMobile)="closeMobileSidebar()"
+    />
+
+    <main class="main-content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

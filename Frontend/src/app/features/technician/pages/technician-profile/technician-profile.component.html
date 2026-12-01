@@ -1,0 +1,126 @@
+<div class="tech-profile-page">
+  <div class="page-header">
+    <h1 class="page-title">Technician Profile & Qualifications</h1>
+    <p class="page-subtitle">Field identity, credentials, active qualifications, and account security.</p>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert-error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  @if (successMessage()) {
+    <div class="alert-success" role="status">{{ successMessage() }}</div>
+  }
+
+  <div class="profile-grid">
+    <!-- Identity Card -->
+    <div class="content-card">
+      <h2 class="card-title">Technician Overview</h2>
+      <div class="user-avatar-row">
+        <div class="tech-avatar">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+          </svg>
+        </div>
+        <div>
+          <p class="user-email">{{ user()?.email }}</p>
+          <span class="user-id font-mono">Specialist ID: {{ user()?.userId }}</span>
+          @if (profile()?.employeeIdentifier) {
+            <p class="badge-emp font-mono">Badge: {{ profile()?.employeeIdentifier }}</p>
+          }
+        </div>
+      </div>
+
+      <div class="status-block">
+        <span class="section-label">DUTY STATUS</span>
+        <div class="duty-pill" [class.duty-pill--inactive]="profile() && !profile()?.isActive">
+          <span class="dot-green" [class.dot-red]="profile() && !profile()?.isActive"></span>
+          <span>{{ profile()?.isActive ?? true ? 'Active for Maintenance Dispatch' : 'On Leave / Deactivated' }}</span>
+        </div>
+      </div>
+
+      <!-- Trade Qualifications (Spec §4.11) -->
+      <div class="status-block">
+        <span class="section-label">QUALIFIED TRADE SKILLS</span>
+        <div class="chips-container">
+          @if (skillNames().length === 0) {
+            <span class="empty-chip-hint">No skills assigned yet. Contact your campus administrator.</span>
+          } @else {
+            @for (skill of skillNames(); track skill) {
+              <span class="skill-badge">{{ skill }}</span>
+            }
+          }
+        </div>
+      </div>
+
+      <!-- Authorized Campuses (Spec §3.3) -->
+      <div class="status-block">
+        <span class="section-label">AUTHORIZED CAMPUSES</span>
+        <div class="chips-container">
+          @if (campusNames().length === 0) {
+            <span class="empty-chip-hint">No campus authorizations recorded.</span>
+          } @else {
+            @for (campus of campusNames(); track campus) {
+              <span class="campus-badge">{{ campus }}</span>
+            }
+          }
+        </div>
+      </div>
+
+      <div class="quick-links">
+        <span class="section-label">NOTIFICATION ALERTS</span>
+        <p class="quick-links-desc">Ensure you receive SMS and push notifications for urgent SLA ticket assignments.</p>
+        <a class="btn-outline" routerLink="/profile/notifications">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M10 2a6 6 0 0 0-6 6v3.586l-.707.707A1 1 0 0 0 4 14h12a1 1 0 0 0 .707-1.707L16 11.586V8a6 6 0 0 0-6-6ZM10 18a3 3 0 0 1-3-3h6a3 3 0 0 1-3 3Z" />
+          </svg>
+          Configure Alert Channels
+        </a>
+      </div>
+    </div>
+
+    <!-- Security & Password Change Card -->
+    <div class="content-card">
+      <h2 class="card-title">Update Password</h2>
+      <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
+        <div class="form-group">
+          <label for="tech-current-pwd">Current Password *</label>
+          <input
+            id="tech-current-pwd"
+            type="password"
+            autocomplete="current-password"
+            formControlName="currentPassword"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="tech-new-pwd">New Password *</label>
+          <input
+            id="tech-new-pwd"
+            type="password"
+            autocomplete="new-password"
+            formControlName="newPassword"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="tech-confirm-pwd">Confirm New Password *</label>
+          <input
+            id="tech-confirm-pwd"
+            type="password"
+            autocomplete="new-password"
+            formControlName="confirmNewPassword"
+          />
+        </div>
+
+        <button
+          type="submit"
+          class="btn-submit"
+          [disabled]="passwordForm.invalid || isSubmitting()"
+        >
+          {{ isSubmitting() ? 'Saving...' : 'Update Password' }}
+        </button>
+      </form>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,86 @@
+<div class="history-page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Assignment History & Completed Work</h1>
+      <p class="page-subtitle">Historical record of resolved maintenance jobs and supervisor sign-offs.</p>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="8" />
+        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+      </svg>
+      <input
+        type="text"
+        placeholder="Filter history by ticket #, title, or building..."
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+      />
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert-error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  <div class="content-card">
+    @if (isLoading()) {
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>Loading past assignment history...</p>
+      </div>
+    } @else if (filteredHistory().length === 0) {
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 3" />
+        </svg>
+        <p>No historical completed jobs found</p>
+        <small>When your repairs are submitted and verified by supervisors, they will appear here.</small>
+      </div>
+    } @else {
+      <div class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Ticket ID</th>
+              <th>Title</th>
+              <th>Location</th>
+              <th>Priority</th>
+              <th>Assignment Status</th>
+              <th>Assigned Date</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of filteredHistory(); track item.assignmentId) {
+              <tr>
+                <td class="font-mono">{{ item.ticketNumber }}</td>
+                <td class="font-medium text-dark">{{ item.title }}</td>
+                <td>{{ item.campusName }} &bull; {{ item.buildingName }} ({{ item.room || 'General' }})</td>
+                <td>
+                  <span class="priority-indicator" [class]="getPriorityClass(item.priority)">
+                    {{ item.priority }}
+                  </span>
+                </td>
+                <td>
+                  <span class="status-badge badge-verified">
+                    {{ item.assignmentStatus }}
+                  </span>
+                </td>
+                <td class="text-muted">{{ item.assignedAtUtc | date:'mediumDate' }}</td>
+                <td>
+                  <a class="table-link" [routerLink]="['/technician/assignments', item.ticketId]">
+                    View Summary &rarr;
+                  </a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
