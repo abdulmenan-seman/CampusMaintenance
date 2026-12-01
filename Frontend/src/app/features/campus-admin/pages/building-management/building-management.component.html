@@ -1,0 +1,392 @@
+<div class="buildings-page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Campus Buildings & Facilities</h1>
+      <p class="page-subtitle">Configure university facilities, structural maintenance zones, and floor plans.</p>
+    </div>
+    <button type="button" class="btn-primary" (click)="openCreateModal()">
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M10 3a1 1 0 0 1 1 1v5h5a1 1 0 1 1 0 2h-5v5a1 1 0 1 1-2 0v-5H4a1 1 0 1 1 0-2h5V4a1 1 0 0 1 1-1z" />
+      </svg>
+      Add New Building
+    </button>
+  </div>
+
+  <!-- KPI Metric Cards -->
+  <div class="kpi-grid">
+    <div
+      class="kpi-card"
+      [class.kpi-card--active]="statusFilter() === 'all'"
+      (click)="statusFilter.set('all')"
+      role="button"
+      tabindex="0"
+      title="View all registered campus facilities"
+    >
+      <div class="kpi-card__header">
+        <span class="kpi-icon kpi-icon--blue">🏢</span>
+        <span class="kpi-label">Total Facilities</span>
+      </div>
+      <div class="kpi-card__value">{{ totalBuildingsCount() }}</div>
+      <div class="kpi-card__meta">Campus building assets</div>
+    </div>
+
+    <div
+      class="kpi-card"
+      [class.kpi-card--active]="statusFilter() === 'active'"
+      (click)="statusFilter.set('active')"
+      role="button"
+      tabindex="0"
+      title="Filter operational facilities accepting tickets"
+    >
+      <div class="kpi-card__header">
+        <span class="kpi-icon kpi-icon--green">✅</span>
+        <span class="kpi-label">Operational</span>
+      </div>
+      <div class="kpi-card__value">{{ activeBuildingsCount() }}</div>
+      <div class="kpi-card__meta">Active for maintenance tickets</div>
+    </div>
+
+    <div
+      class="kpi-card"
+      [class.kpi-card--active]="statusFilter() === 'inactive'"
+      (click)="statusFilter.set('inactive')"
+      role="button"
+      tabindex="0"
+      title="Filter retired or decommissioned facilities"
+    >
+      <div class="kpi-card__header">
+        <span class="kpi-icon kpi-icon--slate">⛔</span>
+        <span class="kpi-label">Decommissioned</span>
+      </div>
+      <div class="kpi-card__value">{{ inactiveBuildingsCount() }}</div>
+      <div class="kpi-card__meta">Inactive or under structural hold</div>
+    </div>
+  </div>
+
+  @if (campuses().length > 1) {
+    <div class="campus-selector-bar">
+      <label for="campus-filter">Active Campus Context:</label>
+      <select
+        id="campus-filter"
+        [value]="selectedCampusId()"
+        (change)="onCampusChange($any($event.target).value)"
+      >
+        @for (c of campuses(); track c.id) {
+          <option [value]="c.id">{{ c.name }} ({{ c.code }})</option>
+        }
+      </select>
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="alert-error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  @if (successMessage()) {
+    <div class="alert-success" role="status">{{ successMessage() }}</div>
+  }
+
+  <!-- Filter & Search Toolbar -->
+  <div class="toolbar-card">
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="8" />
+        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+      </svg>
+      <input
+        type="text"
+        placeholder="Filter by building code, name, location, or notes..."
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+      />
+      @if (searchQuery()) {
+        <button type="button" class="clear-search-btn" (click)="searchQuery.set('')" title="Clear search">
+          ✕
+        </button>
+      }
+    </div>
+
+    <div class="filter-pills">
+      <button
+        type="button"
+        class="filter-pill"
+        [class.filter-pill--active]="statusFilter() === 'all'"
+        (click)="statusFilter.set('all')"
+      >
+        All ({{ totalBuildingsCount() }})
+      </button>
+      <button
+        type="button"
+        class="filter-pill"
+        [class.filter-pill--active]="statusFilter() === 'active'"
+        (click)="statusFilter.set('active')"
+      >
+        Operational ({{ activeBuildingsCount() }})
+      </button>
+      <button
+        type="button"
+        class="filter-pill"
+        [class.filter-pill--active]="statusFilter() === 'inactive'"
+        (click)="statusFilter.set('inactive')"
+      >
+        Inactive ({{ inactiveBuildingsCount() }})
+      </button>
+
+      @if (searchQuery() || statusFilter() !== 'all') {
+        <button type="button" class="btn-reset-filters" (click)="resetFilters()">
+          Reset Filters
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="content-card">
+    @if (isLoading()) {
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>Loading campus buildings...</p>
+      </div>
+    } @else if (filteredBuildings().length === 0) {
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 21h18M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16M9 9h1M9 13h1M9 17h1M14 9h1M14 13h1M14 17h1" />
+        </svg>
+        <p>No facilities match your search criteria</p>
+        <small>Try clearing your search query or status filter to see all registered buildings.</small>
+      </div>
+    } @else {
+      <div class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Building Name & Notes</th>
+              <th>Location</th>
+              <th>Status</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (b of filteredBuildings(); track b.id) {
+              <tr>
+                <td class="font-mono font-bold">{{ b.code }}</td>
+                <td>
+                  <div class="building-name-cell">
+                    <span class="font-medium text-dark">{{ b.name }}</span>
+                    @if (b.description) {
+                      <span class="building-desc-preview">{{ b.description }}</span>
+                    }
+                  </div>
+                </td>
+                <td>
+                  @if (b.location) {
+                    <span class="location-badge">📍 {{ b.location }}</span>
+                  } @else {
+                    <span class="text-muted">—</span>
+                  }
+                </td>
+                <td>
+                  @if (b.isActive !== false) {
+                    <span class="status-badge badge-active">Operational</span>
+                  } @else {
+                    <span class="status-badge badge-inactive">Decommissioned</span>
+                  }
+                </td>
+                <td class="text-right actions-cell">
+                  <button
+                    type="button"
+                    class="btn-sm btn-edit"
+                    (click)="openEditModal(b)"
+                    title="Edit building details and location notes"
+                  >
+                    Edit
+                  </button>
+
+                  @if (b.isActive !== false) {
+                    <button
+                      type="button"
+                      class="btn-sm btn-deactivate"
+                      (click)="openDeactivateModal(b)"
+                      title="Deactivate building from accepting new tickets"
+                    >
+                      Deactivate
+                    </button>
+                  } @else {
+                    <button
+                      type="button"
+                      class="btn-sm btn-activate"
+                      (click)="activateBuilding(b)"
+                      title="Restore building to operational status"
+                    >
+                      Activate
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+  <!-- Create Building Modal -->
+  @if (createModalOpen()) {
+    <div class="modal-backdrop" (click)="closeCreateModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <h2 class="modal-title">Register Campus Building</h2>
+        <p class="modal-subtitle">Add a physical university facility to enable maintenance ticketing.</p>
+        <form [formGroup]="buildingForm" (ngSubmit)="submitBuilding()" novalidate>
+          <div class="form-group">
+            <label for="b-campus">Campus *</label>
+            <select id="b-campus" formControlName="campusId">
+              @for (c of campuses(); track c.id) {
+                <option [value]="c.id">{{ c.name }} ({{ c.code }})</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="b-name">Building Name *</label>
+            <input
+              id="b-name"
+              type="text"
+              placeholder="e.g. Science & Technology Complex"
+              formControlName="name"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="b-code">Building Code *</label>
+            <input
+              id="b-code"
+              type="text"
+              placeholder="e.g. STC-01"
+              formControlName="code"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="b-location">Location / Structural Notes</label>
+            <input
+              id="b-location"
+              type="text"
+              placeholder="e.g. North Quad near Gate 4"
+              formControlName="location"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="b-desc">Description</label>
+            <textarea
+              id="b-desc"
+              rows="2"
+              placeholder="e.g. Houses Biology and Chemistry laboratory suites"
+              formControlName="description"
+            ></textarea>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-cancel" (click)="closeCreateModal()">Cancel</button>
+            <button
+              type="submit"
+              class="btn-confirm-submit"
+              [disabled]="buildingForm.invalid || isSubmitting()"
+            >
+              {{ isSubmitting() ? 'Saving...' : 'Create Building' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Edit Building Modal -->
+  @if (editModalOpen()) {
+    <div class="modal-backdrop" (click)="closeEditModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <h2 class="modal-title">Edit Campus Building</h2>
+        <p class="modal-subtitle">Update structural details and location instructions for this facility.</p>
+        <form [formGroup]="editForm" (ngSubmit)="submitEditBuilding()" novalidate>
+          <div class="form-group">
+            <label for="edit-name">Building Name *</label>
+            <input
+              id="edit-name"
+              type="text"
+              placeholder="e.g. Science & Technology Complex"
+              formControlName="name"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="edit-code">Building Code *</label>
+            <input
+              id="edit-code"
+              type="text"
+              placeholder="e.g. STC-01"
+              formControlName="code"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="edit-location">Location / Structural Notes</label>
+            <input
+              id="edit-location"
+              type="text"
+              placeholder="e.g. North Quad near Gate 4"
+              formControlName="location"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="edit-desc">Description</label>
+            <textarea
+              id="edit-desc"
+              rows="2"
+              placeholder="Optional description"
+              formControlName="description"
+            ></textarea>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-cancel" (click)="closeEditModal()">Cancel</button>
+            <button
+              type="submit"
+              class="btn-confirm-submit"
+              [disabled]="editForm.invalid || isSubmitting()"
+            >
+              {{ isSubmitting() ? 'Saving Changes...' : 'Save Changes' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Deactivate Confirmation Modal -->
+  @if (deactivateModalOpen()) {
+    <div class="modal-backdrop" (click)="closeDeactivateModal()">
+      <div class="modal-dialog modal-dialog--danger" (click)="$event.stopPropagation()">
+        <h2 class="modal-title modal-title--danger">Deactivate Facility?</h2>
+        <p class="modal-desc">
+          Are you sure you want to deactivate
+          <strong>"{{ selectedBuilding()?.name }}" ({{ selectedBuilding()?.code }})</strong>?
+        </p>
+        <p class="modal-note">
+          Deactivated facilities will no longer accept new maintenance issue submissions from reporters. Existing active tickets will remain in progress until resolved.
+        </p>
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" (click)="closeDeactivateModal()">Cancel</button>
+          <button
+            type="button"
+            class="btn-confirm-danger"
+            [disabled]="isSubmitting()"
+            (click)="confirmDeactivateBuilding()"
+          >
+            {{ isSubmitting() ? 'Deactivating...' : 'Confirm Deactivation' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

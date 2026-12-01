@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: fixmycampus-api
+    runtime: docker
+    dockerfilePath: ./Backend/Dockerfile
+    dockerContext: ./Backend
+    plan: free
+    region: oregon
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Development
+      - key: ConnectionStrings__DefaultConnection
+        fromDatabase:
+          name: fixmycampus-db
+          property: connectionString
+      - key: JwtSettings__Secret
+        generateValue: true
+      - key: ResetDatabaseOnStartup
+        value: "false"
+
+databases:
+  - name: fixmycampus-db
+    plan: free
+    region: oregon

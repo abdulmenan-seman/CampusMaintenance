@@ -1,0 +1,116 @@
+<div class="assignments-page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">My Work Orders & Assignments</h1>
+      <p class="page-subtitle">Field jobs dispatched to your maintenance queue.</p>
+    </div>
+  </div>
+
+  <!-- Filter & Search Toolbar -->
+  <div class="filter-bar">
+    <div class="status-tabs">
+      <button
+        type="button"
+        class="tab-button"
+        [class.tab-button--active]="selectedFilter() === 'All'"
+        (click)="selectedFilter.set('All')"
+      >
+        All Active
+      </button>
+      <button
+        type="button"
+        class="tab-button"
+        [class.tab-button--active]="selectedFilter() === 'Active'"
+        (click)="selectedFilter.set('Active')"
+      >
+        To Start / Ongoing
+      </button>
+      <button
+        type="button"
+        class="tab-button"
+        [class.tab-button--active]="selectedFilter() === 'ReturnedForRework'"
+        (click)="selectedFilter.set('ReturnedForRework')"
+      >
+        Needs Rework
+      </button>
+      <button
+        type="button"
+        class="tab-button"
+        [class.tab-button--active]="selectedFilter() === 'CompletionSubmitted'"
+        (click)="selectedFilter.set('CompletionSubmitted')"
+      >
+        Submitted for Verify
+      </button>
+    </div>
+
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="8" />
+        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+      </svg>
+      <input
+        type="text"
+        placeholder="Search title, ticket #, or building..."
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+      />
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert-error" role="alert">
+      {{ errorMessage() }}
+    </div>
+  }
+
+  @if (isLoading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Loading assignments...</p>
+    </div>
+  } @else if (filteredAssignments().length === 0) {
+    <div class="content-card empty-card">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+        <rect x="9" y="3" width="6" height="4" rx="2" />
+        <path d="m9 14 2 2 4-4" />
+      </svg>
+      <p>No assignments found</p>
+      <small>All assigned tickets have been cleared or match your current filter.</small>
+    </div>
+  } @else {
+    <div class="cards-grid">
+      @for (item of filteredAssignments(); track item.assignmentId) {
+        <div class="job-card">
+          <div class="job-card__header">
+            <span class="font-mono text-muted">#{{ item.ticketNumber }}</span>
+            <div class="job-card__badges">
+              <span class="priority-indicator" [class]="getPriorityClass(item.priority)">
+                {{ item.priority }}
+              </span>
+              <span class="status-badge" [class]="getAssignmentStatusClass(item.assignmentStatus)">
+                {{ item.assignmentStatus }}
+              </span>
+            </div>
+          </div>
+
+          <h2 class="job-title">{{ item.title }}</h2>
+
+          <div class="job-location">
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M10 2a6 6 0 0 0-6 6c0 4.418 6 10 6 10s6-5.582 6-10a6 6 0 0 0-6-6zm0 8a2 2 0 1 1 0-4 2 2 0 0 1 0 4z" />
+            </svg>
+            <span>{{ item.campusName }} &bull; {{ item.buildingName }} ({{ item.room || 'General Area' }})</span>
+          </div>
+
+          <div class="job-card__footer">
+            <span class="job-date">Assigned {{ item.assignedAtUtc | date:'mediumDate' }}</span>
+            <a class="btn-action" [routerLink]="['/technician/assignments', item.ticketId]">
+              Open Work Order &rarr;
+            </a>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

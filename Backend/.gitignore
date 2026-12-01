@@ -1,0 +1,52 @@
+## Ignore build outputs
+bin/
+obj/
+src/Jazari.Api/logs/jazari-20260817.log
+## Visual Studio / IDE
+.vs/
+.vscode/
+.idea/
+
+## User-specific files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+## NuGet
+packages/
+*.nupkg
+.nuget/
+
+## Build and publish
+artifacts/
+publish/
+
+## Test results
+TestResults/
+
+## Logs
+*.log
+
+## Generated files
+*.g.cs
+*.g.i.cs
+TmsCore.sourcelink.json
+
+## Local settings
+local.settings.json
+secrets.json
+PROJECT_STRUCTURE.md
+## Rider, Resharper
+_ReSharper*/
+*.DotSettings.user
+
+## OS files
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+## Temp
+*.tmp
+*.bak
+*.swp

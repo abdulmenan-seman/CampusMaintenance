@@ -1,0 +1,260 @@
+<div class="reports-view">
+  <header class="reports-view__header">
+    <div class="header-titles">
+      <div class="breadcrumb">
+        <a [routerLink]="isCampusAdmin() ? '/campus-admin/dashboard' : '/central-admin/dashboard'">
+          {{ isCampusAdmin() ? 'Campus Desk' : 'Central Desk' }}
+        </a>
+        <span>/</span>
+        <span>Institutional Intelligence</span>
+      </div>
+      <h1 class="header-titles__title">Operational Reporting & Analytics</h1>
+      <p class="header-titles__subtitle">
+        {{ isCampusAdmin() ? 'Campus-level' : 'Cross-campus' }} operational telemetry, compliance ratios, and labor productivity analytics (§8.6, §15.5)
+      </p>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav class="report-nav" aria-label="Report Views">
+    <button
+      class="report-nav__item"
+      [class.report-nav__item--active]="activeTab() === 'summary'"
+      (click)="setTab('summary')"
+    >
+      Ticket Volume Summary
+    </button>
+    <button
+      class="report-nav__item"
+      [class.report-nav__item--active]="activeTab() === 'sla'"
+      (click)="setTab('sla')"
+    >
+      SLA Compliance
+    </button>
+    <button
+      class="report-nav__item"
+      [class.report-nav__item--active]="activeTab() === 'technicians'"
+      (click)="setTab('technicians')"
+    >
+      Technician Performance
+    </button>
+    @if (canViewCampusBenchmark()) {
+      <button
+        class="report-nav__item"
+        [class.report-nav__item--active]="activeTab() === 'campuses'"
+        (click)="setTab('campuses')"
+      >
+        Campus Benchmark
+      </button>
+    }
+  </nav>
+
+  <!-- Filter Toolbar -->
+  <div class="filter-toolbar">
+    <div class="filter-item">
+      <label for="repCampus">Campus Scope</label>
+      <select
+        id="repCampus"
+        [ngModel]="selectedCampusId()"
+        (ngModelChange)="selectedCampusId.set($event); loadActiveReport()"
+        class="form-control"
+      >
+        @if (!isCampusAdmin()) {
+          <option value="">All Institutional Campuses</option>
+        }
+        @for (c of campuses(); track c.id) {
+          <option [value]="c.id">{{ c.name }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-item">
+      <label for="repFrom">From Date</label>
+      <input
+        id="repFrom"
+        type="date"
+        [ngModel]="fromDate()"
+        (ngModelChange)="fromDate.set($event); loadActiveReport()"
+        class="form-control"
+      />
+    </div>
+
+    <div class="filter-item">
+      <label for="repTo">To Date</label>
+      <input
+        id="repTo"
+        type="date"
+        [ngModel]="toDate()"
+        (ngModelChange)="toDate.set($event); loadActiveReport()"
+        class="form-control"
+      />
+    </div>
+
+    <div class="filter-actions">
+      <button class="btn btn--outline" (click)="loadActiveReport()">Run Report</button>
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert alert--danger">
+      <p>{{ errorMessage() }}</p>
+    </div>
+  }
+
+  @if (isLoading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Crunching institutional data...</p>
+    </div>
+  } @else {
+    <!-- Tab 1: Ticket Volume Summary -->
+    @if (activeTab() === 'summary') {
+      @if (ticketReport(); as rep) {
+        <div class="report-content">
+          <div class="summary-hero">
+            <span class="summary-hero__label">Total Filtered Tickets</span>
+            <span class="summary-hero__value">{{ rep.totalCount | number }}</span>
+          </div>
+
+          <div class="breakdown-grid">
+            <div class="panel">
+              <h3 class="panel__heading">By Status</h3>
+              <div class="stat-list">
+                @for (item of byStatusEntries; track item.name) {
+                  <div class="stat-item">
+                    <span>{{ item.name }}</span>
+                    <strong>{{ item.count }}</strong>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <div class="panel">
+              <h3 class="panel__heading">By Priority</h3>
+              <div class="stat-list">
+                @for (item of byPriorityEntries; track item.name) {
+                  <div class="stat-item">
+                    <span>{{ item.name }}</span>
+                    <strong>{{ item.count }}</strong>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <div class="panel">
+              <h3 class="panel__heading">By Category</h3>
+              <div class="stat-list">
+                @for (item of byCategoryEntries; track item.name) {
+                  <div class="stat-item">
+                    <span>{{ item.name }}</span>
+                    <strong>{{ item.count }}</strong>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+    }
+
+    <!-- Tab 2: SLA Compliance -->
+    @if (activeTab() === 'sla') {
+      @if (slaReport(); as sla) {
+        <div class="report-content">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <span class="kpi-card__label">Total Evaluated</span>
+              <span class="kpi-card__value">{{ sla.totalEvaluated | number }}</span>
+            </div>
+            <div class="kpi-card kpi-card--success">
+              <span class="kpi-card__label">Met SLA</span>
+              <span class="kpi-card__value">{{ sla.metSlaCount | number }}</span>
+            </div>
+            <div class="kpi-card kpi-card--danger">
+              <span class="kpi-card__label">Breached Target</span>
+              <span class="kpi-card__value">{{ sla.breachedCount | number }}</span>
+            </div>
+            <div class="kpi-card kpi-card--highlight">
+              <span class="kpi-card__label">Compliance Rate</span>
+              <span class="kpi-card__value">{{ sla.compliancePercentage | number: '1.1-1' }}%</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-card__label">Avg Resolution Duration</span>
+              <span class="kpi-card__value">{{ sla.averageResolutionHours ? (sla.averageResolutionHours | number: '1.1-1') + ' hrs' : 'N/A' }}</span>
+            </div>
+          </div>
+        </div>
+      }
+    }
+
+    <!-- Tab 3: Technician Performance -->
+    @if (activeTab() === 'technicians') {
+      <div class="table-container">
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>Technician</th>
+              <th>Employee ID</th>
+              <th>Completed Jobs</th>
+              <th>In Progress</th>
+              <th>Avg Completion Hours</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (tech of technicianReports(); track tech.technicianId) {
+              <tr>
+                <td><strong>{{ tech.fullName }}</strong></td>
+                <td class="font-mono">{{ tech.employeeId }}</td>
+                <td>{{ tech.completedTickets }}</td>
+                <td>{{ tech.inProgressTickets }}</td>
+                <td>{{ tech.averageCompletionHours ? (tech.averageCompletionHours | number: '1.1-1') + ' hrs' : 'N/A' }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="empty-cell">No technician activity recorded for this period.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <!-- Tab 4: Campus Benchmark -->
+    @if (activeTab() === 'campuses') {
+      <div class="table-container">
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>Campus</th>
+              <th>Total Volume</th>
+              <th>Resolved Volume</th>
+              <th>Breached SLA</th>
+              <th>Compliance %</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (camp of campusReports(); track camp.campusId) {
+              <tr>
+                <td><strong>{{ camp.campusName }}</strong></td>
+                <td>{{ camp.totalTickets }}</td>
+                <td>{{ camp.resolvedTickets }}</td>
+                <td>
+                  <span [class.text-danger]="camp.breachedTickets > 0">{{ camp.breachedTickets }}</span>
+                </td>
+                <td>
+                  <span class="badge" [class.badge--success]="camp.compliancePercentage >= 90" [class.badge--warning]="camp.compliancePercentage < 90">
+                    {{ camp.compliancePercentage | number: '1.1-1' }}%
+                  </span>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="empty-cell">No campus comparative telemetry available.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</div>

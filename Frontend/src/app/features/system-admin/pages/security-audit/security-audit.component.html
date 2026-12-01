@@ -1,0 +1,131 @@
+<div class="sec-audit">
+  <header class="sec-audit__header">
+    <div class="header-titles">
+      <div class="breadcrumb">
+        <a routerLink="/system-admin/dashboard">System Desk</a>
+        <span>/</span>
+        <span>Compliance</span>
+      </div>
+      <h1 class="header-titles__title">Security & Operations Audit Trail</h1>
+      <p class="header-titles__subtitle">
+        Tamper-evident logs of authentication events, role mutations, status toggles, and administrative dispatches (§8.5, §15.6)
+      </p>
+    </div>
+    <button class="btn btn--outline" (click)="loadAuditLogs()">
+      Refresh Logs
+    </button>
+  </header>
+
+  <!-- Filter & Search Bar -->
+  <div class="filter-bar">
+    <div class="filter-group">
+      <label for="typeFilter">Event Type</label>
+      <select
+        id="typeFilter"
+        [ngModel]="selectedType()"
+        (ngModelChange)="selectedType.set($event)"
+        class="form-control"
+      >
+        <option value="">All Event Types ({{ totalCount() }})</option>
+        @for (t of eventTypes(); track t) {
+          <option [value]="t">{{ t }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-group search-group">
+      <label for="auditSearch">Search Records</label>
+      <div class="search-input-wrapper">
+        <input
+          id="auditSearch"
+          type="text"
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)"
+          placeholder="Filter by details, IP address, resource, actor..."
+          class="form-control"
+        />
+        @if (searchQuery()) {
+          <button
+            type="button"
+            class="clear-btn"
+            (click)="searchQuery.set('')"
+            aria-label="Clear search"
+          >
+            ✕
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="filter-meta">
+      <span class="count-tag">
+        Showing {{ filteredEvents().length }} of {{ totalCount() }} records
+      </span>
+      @if (searchQuery() || selectedType()) {
+        <button type="button" class="btn btn--sm btn--outline" (click)="clearSearch()">
+          Reset
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (isLoading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Reading security audit logs...</p>
+    </div>
+  } @else if (errorMessage()) {
+    <div class="alert alert--danger">
+      <p>{{ errorMessage() }}</p>
+      <button class="btn btn--sm btn--outline" (click)="loadAuditLogs()">Retry</button>
+    </div>
+  } @else {
+    <div class="table-container">
+      <table class="audit-table">
+        <thead>
+          <tr>
+            <th scope="col" style="width: 170px;">Timestamp (UTC)</th>
+            <th scope="col" style="width: 160px;">Event Type</th>
+            <th scope="col" style="width: 220px;">Resource Target</th>
+            <th scope="col" style="width: 140px;">IP Address</th>
+            <th scope="col">Event Details / Narrative</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (e of filteredEvents(); track e.id) {
+            <tr>
+              <td class="date-cell font-mono">{{ e.occurredAtUtc | date: 'yyyy-MM-dd HH:mm:ss' }}</td>
+              <td>
+                <span class="badge badge--event">{{ e.eventType }}</span>
+              </td>
+              <td>
+                @if (e.resourceType) {
+                  <span class="resource-pill" [title]="e.resourceId || ''">
+                    <strong>{{ e.resourceType }}</strong>
+                    @if (e.resourceId) {
+                      <span class="resource-id font-mono">: {{ e.resourceId.slice(0, 8) }}…</span>
+                    }
+                  </span>
+                } @else {
+                  <span class="text-muted">—</span>
+                }
+              </td>
+              <td class="font-mono text-ip">{{ e.ipAddress || 'Internal' }}</td>
+              <td class="details-cell">{{ e.details || 'No details logged' }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="empty-cell">
+                <span class="empty-icon" aria-hidden="true">◎</span>
+                <p>No audit event records matched your filter criteria.</p>
+                @if (searchQuery() || selectedType()) {
+                  <button type="button" class="btn btn--sm btn--outline" (click)="clearSearch()">Clear Filters</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

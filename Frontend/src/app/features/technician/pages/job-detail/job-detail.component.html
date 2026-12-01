@@ -1,0 +1,431 @@
+<div class="job-detail-page">
+  <div class="page-header">
+    <div>
+      <a class="back-link" routerLink="/technician/assignments">&larr; Back to Workboard</a>
+      @if (ticket(); as t) {
+        <div class="title-row">
+          <h1 class="page-title">{{ t.title }}</h1>
+          <div class="badges-row">
+            <span class="status-badge" [class]="getStatusClass(t.status)">{{ t.status }}</span>
+            <span class="priority-indicator" [class]="getPriorityClass(t.priority)">{{ t.priority }} Priority</span>
+          </div>
+        </div>
+        <p class="ticket-meta">
+          Work Order #{{ t.ticketNumber }} &bull; Location: {{ t.buildingName || 'Building' }}@if (t.buildingCode) { ({{ t.buildingCode }}) } &bull; Room / Area: {{ t.room || 'General' }}
+        </p>
+      }
+    </div>
+
+    <!-- Technician Operational Action Bar (§15.3) -->
+    @if (ticket(); as t) {
+      <div class="action-bar">
+        @if (t.status === 'Approved' || t.status === 'Assigned') {
+          <button
+            type="button"
+            class="btn-action btn-action--start"
+            [disabled]="isActionSubmitting()"
+            (click)="startWork()"
+          >
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M4 4l12 6-12 6V4z" />
+            </svg>
+            Start Work
+          </button>
+        }
+
+        @if (t.status === 'InProgress') {
+          <button
+            type="button"
+            class="btn-action btn-action--hold"
+            [disabled]="isActionSubmitting()"
+            (click)="openHoldModal()"
+          >
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M5 4h3v12H5V4zm7 0h3v12h-3V4z" />
+            </svg>
+            Place On Hold
+          </button>
+
+          <button
+            type="button"
+            class="btn-action btn-action--log"
+            [disabled]="isActionSubmitting()"
+            (click)="openWorkLogModal()"
+          >
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M10 2a8 8 0 1 0 8 8 8 8 0 0 0-8-8zm1 12H9v-2h2zm0-4H9V6h2z" />
+            </svg>
+            Log Labor Hours
+          </button>
+
+          <button
+            type="button"
+            class="btn-action btn-action--complete"
+            [disabled]="isActionSubmitting()"
+            (click)="openCompletionModal()"
+          >
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M16.707 5.293a1 1 0 0 1 0 1.414l-8 8a1 1 0 0 1-1.414 0l-4-4a1 1 0 1 1 1.414-1.414L8 12.586l7.293-7.293a1 1 0 0 1 1.414 0z" />
+            </svg>
+            Submit Completion
+          </button>
+        }
+
+        @if (t.status === 'OnHold') {
+          <button
+            type="button"
+            class="btn-action btn-action--resume"
+            [disabled]="isActionSubmitting()"
+            (click)="resumeWork()"
+          >
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M4 4l12 6-12 6V4z" />
+            </svg>
+            Resume Work
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert-error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  @if (successMessage()) {
+    <div class="alert-success" role="status">{{ successMessage() }}</div>
+  }
+
+  <!-- Two-Person Rule Invariant Notice (INV-5.4) -->
+  <div class="notice-banner">
+    <svg viewBox="0 0 20 20" aria-hidden="true">
+      <path d="M10 2a8 8 0 1 0 8 8 8 8 0 0 0-8-8zm0 14a6 6 0 1 1 6-6 6 6 0 0 1-6 6zm1-9H9v5h2zm0 6H9v2h2z" />
+    </svg>
+    <span>
+      <strong>Two-Person Verification Rule (INV-5.4):</strong> Submitting completion marks work as ready for review. A campus administrator must inspect photos and work logs to verify and resolve the ticket.
+    </span>
+  </div>
+
+  @if (isLoading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Loading work order data...</p>
+    </div>
+  } @else if (ticket(); as t) {
+    <div class="job-grid">
+      <!-- Main Work Column -->
+      <div class="main-column">
+        <!-- Work Description Card -->
+        <div class="content-card">
+          <h2 class="card-title">Fault Description</h2>
+          <p class="description-text">{{ t.description }}</p>
+
+          <div class="meta-row">
+            <div class="meta-block">
+              <span class="meta-label">CAMPUS</span>
+              <span class="meta-val">{{ t.campusName || 'Campus' }}@if (t.campusCode) { ({{ t.campusCode }}) }</span>
+            </div>
+            <div class="meta-block">
+              <span class="meta-label">BUILDING</span>
+              <span class="meta-val">{{ t.buildingName || 'Building' }}@if (t.buildingCode) { ({{ t.buildingCode }}) }</span>
+            </div>
+            @if (t.room) {
+              <div class="meta-block">
+                <span class="meta-label">ROOM / AREA</span>
+                <span class="meta-val">{{ t.room }}</span>
+              </div>
+            }
+            <div class="meta-block">
+              <span class="meta-label">CATEGORY</span>
+              <span class="meta-val">{{ t.categoryName || 'General Maintenance' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Work Logs Section -->
+        <div class="content-card">
+          <div class="card-header-flex">
+            <h2 class="card-title">Labor & Work Logs ({{ workLogs().length }})</h2>
+            @if (t.status === 'InProgress') {
+              <button type="button" class="btn-text-action" (click)="openWorkLogModal()">
+                + Add Log
+              </button>
+            }
+          </div>
+
+          @if (workLogs().length === 0) {
+            <p class="empty-hint">No work hours logged yet. Click "Log Labor Hours" to track your maintenance time.</p>
+          } @else {
+            <div class="table-container">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date & Time</th>
+                    <th>Technician</th>
+                    <th>Description of Labor</th>
+                    <th>Time Spent</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (log of workLogs(); track log.id) {
+                    <tr>
+                      <td class="text-muted">{{ log.createdAtUtc | date:'short' }}</td>
+                      <td class="font-medium text-dark">{{ log.technicianName }}</td>
+                      <td>{{ log.description }}</td>
+                      <td class="font-mono">{{ log.timeSpentMinutes ? log.timeSpentMinutes + ' min' : '—' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+
+        <!-- Completion Submissions & Review History -->
+        <div class="content-card">
+          <h2 class="card-title">Completion & Verification History</h2>
+          @if (completions().length === 0) {
+            <p class="empty-hint">No completion reports submitted yet.</p>
+          } @else {
+            <div class="completions-list">
+              @for (comp of completions(); track comp.id) {
+                <div class="completion-card" [class.completion-card--rework]="comp.verificationStatus === 'ReturnedForRework'">
+                  <div class="comp-header">
+                    <span class="status-badge" [class.badge-rework]="comp.verificationStatus === 'ReturnedForRework'" [class.badge-verified]="comp.verificationStatus === 'Verified'">
+                      {{ comp.verificationStatus }}
+                    </span>
+                    <span class="comp-date text-muted">{{ comp.submittedAtUtc | date:'medium' }}</span>
+                  </div>
+
+                  @if (comp.completionNotes) {
+                    <p class="comp-notes"><strong>Notes:</strong> {{ comp.completionNotes }}</p>
+                  }
+
+                  @if (comp.verificationStatus === 'ReturnedForRework' && comp.verificationNotes) {
+                    <div class="rework-alert">
+                      <strong>Supervisor Rework Directive:</strong> {{ comp.verificationNotes }}
+                      @if (comp.verifiedByName) {
+                        <small>— {{ comp.verifiedByName }}</small>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Communication Thread -->
+        <div class="content-card">
+          <h2 class="card-title">Coordinator & Reporter Messages</h2>
+          <div class="comments-thread">
+            @for (c of comments(); track c.id) {
+              <div class="comment-bubble" [class.comment-bubble--internal]="c.isInternal">
+                <div class="comment-header">
+                  <span class="comment-author">{{ c.authorName ?? 'Support Desk' }}</span>
+                  @if (c.isInternal) {
+                    <span class="badge badge--warning">Internal Staff Note</span>
+                  }
+                  <span class="comment-time">{{ c.createdAt | date:'short' }}</span>
+                </div>
+                <p class="comment-body">{{ c.content }}</p>
+              </div>
+            }
+          </div>
+
+          <div class="comment-form">
+            <textarea
+              rows="2"
+              placeholder="Post a diagnostic update or message to coordinators..."
+              [ngModel]="newCommentContent()"
+              (ngModelChange)="newCommentContent.set($event)"
+            ></textarea>
+            <div class="comment-actions-row">
+              <label class="internal-toggle">
+                <input type="checkbox" [checked]="isInternalNote()" (change)="isInternalNote.set(!isInternalNote())" />
+                <span>Mark as Internal Staff Note (Hidden from Student)</span>
+              </label>
+              <button
+                type="button"
+                class="btn-send-comment"
+                [disabled]="!newCommentContent().trim()"
+                (click)="addComment()"
+              >
+                Post Message
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Evidence & Attachments -->
+      <div class="side-column">
+        <div class="content-card">
+          <div class="card-header-flex">
+            <h2 class="card-title">Evidence & Photos ({{ attachments().length }})</h2>
+            @if (t.status === 'InProgress' || t.status === 'OnHold') {
+              <label class="btn-text-action btn-upload-label">
+                <input type="file" (change)="uploadIntermediateEvidence($event)" hidden />
+                {{ isUploadingEvidence() ? 'Uploading...' : '+ Upload Evidence' }}
+              </label>
+            }
+          </div>
+
+          @if (attachments().length === 0) {
+            <p class="empty-hint">No attachments attached yet.</p>
+          } @else {
+            <div class="attachments-list">
+              @for (att of attachments(); track att.id) {
+                <div class="attachment-item">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                  </svg>
+                  <div class="att-info">
+                    <p class="att-name">{{ att.fileName }}</p>
+                    <small class="att-size">{{ (att.fileSizeBytes / 1024).toFixed(1) }} KB</small>
+                  </div>
+                  <a
+                    class="att-download-link"
+                    [href]="apiBaseUrl + '/tickets/attachments/' + att.id + '/download'"
+                    target="_blank"
+                    download
+                    title="Download / View Attachment"
+                  >
+                    View &darr;
+                  </a>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Assignment History / Dispatch Timeline (Spec §15.3 L2332) -->
+        <app-status-timeline
+          [currentStatus]="t.status"
+          [createdAt]="t.createdAt"
+          [resolvedAt]="t.resolvedAtUtc"
+          [history]="history()"
+        ></app-status-timeline>
+      </div>
+    </div>
+  }
+
+  <!-- Hold Modal Dialog -->
+  @if (holdModalOpen()) {
+    <div class="modal-backdrop" (click)="closeHoldModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <h2 class="modal-title">Place Ticket on Hold</h2>
+        <p class="modal-desc">
+          Per invariant INV-5.2, placing work on hold requires a documented reason (e.g. waiting for replacement valves, access restrictions).
+        </p>
+        <div class="form-group">
+          <label for="hold-reason">Mandatory Hold Reason *</label>
+          <textarea
+            id="hold-reason"
+            rows="3"
+            placeholder="Specify reason for pausing work..."
+            [ngModel]="holdReason()"
+            (ngModelChange)="holdReason.set($event)"
+          ></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" (click)="closeHoldModal()">Cancel</button>
+          <button
+            type="button"
+            class="btn-confirm-hold"
+            [disabled]="!holdReason().trim() || isActionSubmitting()"
+            (click)="confirmHold()"
+          >
+            {{ isActionSubmitting() ? 'Holding...' : 'Confirm Hold' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Work Log Modal Dialog -->
+  @if (workLogModalOpen()) {
+    <div class="modal-backdrop" (click)="closeWorkLogModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <h2 class="modal-title">Log Labor & Diagnostic Notes</h2>
+        <form [formGroup]="workLogForm" (ngSubmit)="submitWorkLog()" novalidate>
+          <div class="form-group">
+            <label for="log-desc">Work Performed / Materials Used *</label>
+            <textarea
+              id="log-desc"
+              rows="4"
+              placeholder="e.g. Replaced faulty circuit breaker, inspected wiring harness, tested load voltage."
+              formControlName="description"
+            ></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="log-minutes">Duration in Minutes *</label>
+            <input
+              id="log-minutes"
+              type="number"
+              min="1"
+              formControlName="timeSpentMinutes"
+            />
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-cancel" (click)="closeWorkLogModal()">Cancel</button>
+            <button
+              type="submit"
+              class="btn-confirm-submit"
+              [disabled]="workLogForm.invalid || isActionSubmitting()"
+            >
+              {{ isActionSubmitting() ? 'Saving...' : 'Add Work Log' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Completion Submission Modal Dialog -->
+  @if (completionModalOpen()) {
+    <div class="modal-backdrop" (click)="closeCompletionModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <h2 class="modal-title">Submit Completion Report</h2>
+        <p class="modal-desc">
+          Provide repair notes and attach a photo of the completed repair. A campus administrator will verify the work.
+        </p>
+
+        <div class="form-group">
+          <label for="comp-notes">Completion Notes (Optional)</label>
+          <textarea
+            id="comp-notes"
+            rows="3"
+            placeholder="Summary of repair actions and operational status..."
+            [ngModel]="completionNotes()"
+            (ngModelChange)="completionNotes.set($event)"
+          ></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Evidence Photo or Document</label>
+          <input
+            type="file"
+            accept="image/png, image/jpeg, application/pdf"
+            (change)="onCompletionFileSelected($event)"
+          />
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" (click)="closeCompletionModal()">Cancel</button>
+          <button
+            type="button"
+            class="btn-confirm-submit"
+            [disabled]="isActionSubmitting()"
+            (click)="submitCompletion()"
+          >
+            {{ isActionSubmitting() ? 'Submitting Report...' : 'Submit for Verification' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

@@ -1,0 +1,253 @@
+<section class="page">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">SYSTEM OVERVIEW</p>
+      <h1>Dashboard</h1>
+      <p class="page-description">Manage platform access and monitor your user directory.</p>
+    </div>
+    <div style="display: flex; gap: 0.75rem; align-items: center;">
+      <a class="text-link" routerLink="/system-admin/campus-access">
+        Campus Access Grants →
+      </a>
+      <a class="primary-button" routerLink="/system-admin/users" [queryParams]="{ create: 'true' }">
+        <span aria-hidden="true">+</span>
+        Add user
+      </a>
+    </div>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="alert" role="alert">{{ errorMessage() }}</div>
+  }
+
+  <div class="overview-grid">
+    <article class="metric-card">
+      <div class="metric-card__top">
+        <span class="metric-icon metric-icon--blue" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <circle cx="9" cy="8" r="3.5" />
+            <path d="M2.8 20a6.2 6.2 0 0 1 12.4 0M16 5.2a3.5 3.5 0 0 1 0 6.8m1.1 2.2a6.1 6.1 0 0 1 4.1 5.8" />
+          </svg>
+        </span>
+        <span class="metric-label">Total users</span>
+      </div>
+      @if (isLoading()) {
+        <div class="skeleton skeleton--number" aria-label="Loading user count"></div>
+      } @else if (totalUsers() !== null) {
+        <p class="metric-value">{{ totalUsers() }}</p>
+      } @else {
+        <p class="metric-value">—</p>
+      }
+      <p class="metric-footnote">Accounts across all campuses</p>
+    </article>
+
+    <article class="metric-card">
+      <div class="metric-card__top">
+        <span class="metric-icon metric-icon--green" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          </svg>
+        </span>
+        <span class="metric-label">Account status</span>
+      </div>
+      @if (isLoading()) {
+        <div class="skeleton skeleton--number" aria-label="Loading account stats"></div>
+      } @else {
+        <p class="metric-value">{{ activeUsers() ?? '—' }} <span style="font-size: 0.9rem; font-weight: normal; color: #64748b;">Active</span></p>
+      }
+      <p class="metric-footnote">{{ suspendedUsers() ?? 0 }} suspended or restricted</p>
+    </article>
+
+    <article class="metric-card">
+      <div class="metric-card__top">
+        <span class="metric-icon metric-icon--violet" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+            <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+          </svg>
+        </span>
+        <span class="metric-label">Outbox event bus</span>
+      </div>
+      @if (isLoading()) {
+        <div class="skeleton skeleton--number" aria-label="Loading outbox stats"></div>
+      } @else {
+        <p class="metric-value">{{ outboxQueueLength() ?? 0 }}</p>
+      }
+      <p class="metric-footnote">Pending background event dispatches</p>
+    </article>
+
+    <article class="metric-card">
+      <div class="metric-card__top">
+        <span class="metric-icon" [style.color]="(outboxFailedCount() ?? 0) > 0 ? '#ef4444' : '#10b981'" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+        </span>
+        <span class="metric-label">Delivery health</span>
+      </div>
+      @if (isLoading()) {
+        <div class="skeleton skeleton--number" aria-label="Loading delivery health"></div>
+      } @else {
+        <p class="metric-value" [style.color]="(outboxFailedCount() ?? 0) > 0 ? '#ef4444' : '#10b981'">
+          {{ (outboxFailedCount() ?? 0) > 0 ? outboxFailedCount() + ' Failed' : 'Healthy' }}
+        </p>
+      }
+      <p class="metric-footnote">Failed event retry queue (§8.5)</p>
+    </article>
+  </div>
+
+  <!-- Operational Role Workspaces Launcher -->
+  @if (activeWorkspaces().length > 0) {
+    <div class="section-heading" style="margin-top: 2rem;">
+      <div>
+        <p class="eyebrow">YOUR AUTHORIZED WORKSPACES</p>
+        <h2>Operational Role Workspaces</h2>
+        <p>You have active operational roles. Click to launch into any workspace menu.</p>
+      </div>
+      <a class="text-link" routerLink="/system-admin/roles">Manage Role Assignments →</a>
+    </div>
+
+    <div class="workspaces-grid">
+      @for (ws of activeWorkspaces(); track ws.role) {
+        <a [routerLink]="ws.route" class="workspace-card workspace-card--{{ ws.variant }}">
+          <div class="workspace-card__header">
+            <span class="workspace-card__icon" aria-hidden="true">{{ ws.icon }}</span>
+            <span class="workspace-card__badge">{{ ws.badgeText }}</span>
+          </div>
+          <h3 class="workspace-card__title">{{ ws.title }}</h3>
+          <p class="workspace-card__desc">{{ ws.description }}</p>
+          <div class="workspace-card__footer">
+            <span>Open workspace</span>
+            <span class="workspace-card__arrow" aria-hidden="true">→</span>
+          </div>
+        </a>
+      }
+    </div>
+  } @else {
+    <div class="role-hint-card">
+      <div class="role-hint-card__content">
+        <span class="role-hint-card__icon" aria-hidden="true">💡</span>
+        <div>
+          <h4>System Administrator Workspace</h4>
+          <p>
+            You are currently operating solely as <strong>System Administrator</strong>. If you assign your account additional operational roles (e.g. <em>Campus Facility Administrator</em> or <em>Central Multi-Campus Oversight</em>) in <a routerLink="/system-admin/roles">Role Assignments</a>, their operational dashboard workspaces and sidebar navigation will dynamically appear here.
+          </p>
+        </div>
+      </div>
+      <a class="secondary-button" routerLink="/system-admin/roles">Assign Roles</a>
+    </div>
+  }
+
+  <div class="section-heading">
+    <div>
+      <h2>User directory preview</h2>
+      <p>First five accounts, ordered by name.</p>
+    </div>
+    <a class="text-link" routerLink="/system-admin/users">View all users <span aria-hidden="true">→</span></a>
+  </div>
+
+  <section class="table-card" aria-label="Recently added users">
+    @if (isLoading()) {
+      <div class="loading-list" aria-label="Loading users">
+        <div class="skeleton skeleton--row"></div>
+        <div class="skeleton skeleton--row"></div>
+        <div class="skeleton skeleton--row"></div>
+      </div>
+    } @else if (recentUsers().length === 0) {
+      <div class="empty-state">
+        <span class="empty-icon" aria-hidden="true">◎</span>
+        <h3>No user accounts yet</h3>
+        <p>Create an account to begin setting up your campus team.</p>
+        <a class="primary-button" routerLink="/system-admin/users" [queryParams]="{ create: 'true' }">Create first user</a>
+      </div>
+    } @else {
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">User</th>
+              <th scope="col">Role</th>
+              <th scope="col">Status</th>
+              <th scope="col">Date added</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of recentUsers(); track user.id) {
+              <tr>
+                <td>
+                  <div class="person-cell">
+                    <span class="person-avatar">{{ user.firstName.slice(0, 1) }}{{ user.lastName.slice(0, 1) }}</span>
+                    <span>
+                      <strong>{{ user.firstName }} {{ user.lastName }}</strong>
+                      <small>{{ user.email }}</small>
+                    </span>
+                  </div>
+                </td>
+                <td><span class="role-text">{{ user.roles.join(', ') || 'No role' }}</span></td>
+                <td><span class="status-badge" [class]="statusClass(user.accountStatus)">{{ statusLabel(user.accountStatus) }}</span></td>
+                <td>{{ user.createdAt | date: 'MMM d, y' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <div class="section-heading" style="margin-top: 2rem;">
+    <div>
+      <h2>Security & Audit Trail</h2>
+      <p>Latest security events and administrative actions (§8.5, §15.6).</p>
+    </div>
+    <a class="text-link" routerLink="/system-admin/audit">View full audit log <span aria-hidden="true">→</span></a>
+  </div>
+
+  <section class="table-card" aria-label="Recent audit events">
+    @if (isLoading()) {
+      <div class="loading-list" aria-label="Loading audit logs">
+        <div class="skeleton skeleton--row"></div>
+        <div class="skeleton skeleton--row"></div>
+      </div>
+    } @else if (recentAudits().length === 0) {
+      <div class="empty-state">
+        <p style="color: #64748b; padding: 1.5rem;">No recent security events recorded.</p>
+      </div>
+    } @else {
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Event Type</th>
+              <th scope="col">Details</th>
+              <th scope="col">IP Address</th>
+              <th scope="col">Timestamp</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (audit of recentAudits(); track audit.id) {
+              <tr>
+                <td>
+                  <span class="role-text" style="font-weight: 600;">{{ audit.eventType }}</span>
+                </td>
+                <td>{{ audit.details || '—' }}</td>
+                <td style="font-family: monospace; font-size: 0.85rem;">{{ audit.ipAddress || 'Internal' }}</td>
+                <td>{{ audit.occurredAtUtc | date: 'MMM d, y, h:mm a' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <section class="quick-actions">
+    <div>
+      <p class="eyebrow">ADMINISTRATION</p>
+      <h2>Manage user access</h2>
+      <p>Create accounts, update access roles, and manage account status.</p>
+    </div>
+    <a class="secondary-button" routerLink="/system-admin/users">Open user management <span aria-hidden="true">→</span></a>
+  </section>
+</section>

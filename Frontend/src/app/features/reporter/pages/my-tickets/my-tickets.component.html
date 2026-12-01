@@ -1,0 +1,171 @@
+<div class="tickets-page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">My Maintenance Requests</h1>
+      <p class="page-subtitle">Inspect progress, updates, and technician actions on your reports.</p>
+    </div>
+    <a class="btn-primary" routerLink="/reporter/submit">
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M10 3a1 1 0 0 1 1 1v5h5a1 1 0 1 1 0 2h-5v5a1 1 0 1 1-2 0v-5H4a1 1 0 1 1 0-2h5V4a1 1 0 0 1 1-1z" />
+      </svg>
+      Report an Issue
+    </a>
+  </div>
+
+  <!-- Filter Bar -->
+  <div class="filter-bar">
+    <div class="status-tabs">
+      <button
+        type="button"
+        class="tab-button"
+        [class.tab-button--active]="selectedStatus() === ''"
+        (click)="onStatusFilterChange('')"
+      >
+        All
+      </button>
+      <button
+        type="button"
+        class="tab-button"
+        [class.tab-button--active]="selectedStatus() === 'Submitted'"
+        (click)="onStatusFilterChange('Submitted')"
+      >
+        Submitted
+      </button>
+      <button
+        type="button"
+        class="tab-button"
+        [class.tab-button--active]="selectedStatus() === 'Approved'"
+        (click)="onStatusFilterChange('Approved')"
+      >
+        Approved
+      </button>
+      <button
+        type="button"
+        class="tab-button"
+        [class.tab-button--active]="selectedStatus() === 'InProgress'"
+        (click)="onStatusFilterChange('InProgress')"
+      >
+        In Progress
+      </button>
+      <button
+        type="button"
+        class="tab-button"
+        [class.tab-button--active]="selectedStatus() === 'Resolved'"
+        (click)="onStatusFilterChange('Resolved')"
+      >
+        Resolved
+      </button>
+      <button
+        type="button"
+        class="tab-button"
+        [class.tab-button--active]="selectedStatus() === 'Rejected'"
+        (click)="onStatusFilterChange('Rejected')"
+      >
+        Rejected
+      </button>
+    </div>
+
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="8" />
+        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+      </svg>
+      <input
+        type="text"
+        placeholder="Filter by title or ticket #..."
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+      />
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert-error" role="alert">
+      {{ errorMessage() }}
+    </div>
+  }
+
+  <!-- Tickets Table -->
+  <div class="content-card">
+    @if (isLoading()) {
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>Loading tickets...</p>
+      </div>
+    } @else if (filteredTickets().length === 0) {
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+          <rect x="9" y="3" width="6" height="4" rx="2" />
+          <path d="m9 14 2 2 4-4" />
+        </svg>
+        <p>No tickets found</p>
+        <small>Try clearing your status filter or search query.</small>
+      </div>
+    } @else {
+      <div class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Ticket ID</th>
+              <th>Title</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th>Created</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (ticket of filteredTickets(); track ticket.id) {
+              <tr>
+                <td class="font-mono">{{ ticket.ticketNumber }}</td>
+                <td class="font-medium text-dark">{{ ticket.title }}</td>
+                <td>
+                  <span class="priority-indicator" [class]="getPriorityClass(ticket.priority)">
+                    {{ ticket.priority }}
+                  </span>
+                </td>
+                <td>
+                  <span class="status-badge" [class]="getStatusClass(ticket.status)">
+                    {{ ticket.status }}
+                  </span>
+                </td>
+                <td class="text-muted">{{ ticket.createdAt | date:'mediumDate' }}</td>
+                <td>
+                  <a class="table-link" [routerLink]="['/reporter/tickets', ticket.id]">
+                    View Details &rarr;
+                  </a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination Footer -->
+      <div class="pagination-footer">
+        <span class="pagination-summary">
+          Page {{ currentPage() }} of {{ totalPages() }} ({{ totalCount() }} total requests)
+        </span>
+        <div class="pagination-buttons">
+          <button
+            type="button"
+            class="btn-page"
+            [disabled]="!hasPrev()"
+            (click)="loadTickets(currentPage() - 1)"
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            class="btn-page"
+            [disabled]="!hasNext()"
+            (click)="loadTickets(currentPage() + 1)"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+</div>

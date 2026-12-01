@@ -1,0 +1,829 @@
+<div class="triage-page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Campus Maintenance Triage & Dispatch</h1>
+      <p class="page-subtitle">Review incoming reports, eliminate duplicates, dispatch technicians, and verify completed repairs.</p>
+    </div>
+  </div>
+
+  <!-- Pending Reopen Requests Callout Card (Exclusively displayed on the Reopen Requests tab) -->
+  @if (selectedStatus() === 'ReopenRequested' && pendingReopenTickets().length > 0) {
+    <div class="pending-reopens-banner">
+      <div class="pending-reopens-banner__header">
+        <div class="banner-title-group">
+          <span class="pulse-warn-dot"></span>
+          <span class="banner-badge">ACTION REQUIRED</span>
+          <h2 class="banner-heading">Pending Reopen Requests ({{ pendingReopenTickets().length }})</h2>
+        </div>
+        <p class="banner-subtext">
+          Reporters flagged these repairs as incomplete or failing. Review the complaint and reopen the ticket into active dispatch:
+        </p>
+      </div>
+
+      <div class="reopen-items-container">
+        @for (req of pendingReopenTickets(); track req.id) {
+          <div class="reopen-summary-card">
+            <div class="reopen-summary-card__top">
+              <span class="font-mono font-bold text-dark">#{{ req.ticketNumber }}</span>
+              <span class="priority-chip" [class]="getPriorityClass(req.priority)">{{ req.priority }}</span>
+              <span class="summary-loc">{{ req.buildingName }} ({{ req.room || 'General' }})</span>
+            </div>
+            <h3 class="summary-title">{{ req.title }}</h3>
+            <div class="summary-complaint">
+              <span class="complaint-label">Reporter Complaint:</span>
+              <p class="complaint-body">"{{ req.reopenReason }}"</p>
+            </div>
+            <div class="summary-actions">
+              <button
+                type="button"
+                class="btn-sm btn-reopen--highlight"
+                (click)="openReopenModal(req)"
+              >
+                Approve & Reopen
+              </button>
+              <button
+                type="button"
+                class="btn-sm btn-reject-reopen"
+                (click)="openRejectReopenModal(req)"
+              >
+                Decline Request
+              </button>
+              <a class="btn-sm btn-inspect" [routerLink]="['/tickets', req.id]">
+                Inspect Ticket
+              </a>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Filter & Search Toolbar -->
+  <div class="filter-bar">
+    <div class="status-tabs">
+      <button
+        type="button"
+        class="tab-button"
+        [class.tab-button--active]="selectedStatus() === 'Submitted'"
+        (click)="onFilterStatus('Submitted')"
+      >
+        Triage Queue (Submitted)
+      </button>
+      <button
+        type="button"
+        class="tab-button"
+        [class.tab-button--active]="selectedStatus() === 'Approved'"
+        (click)="onFilterStatus('Approved')"
+      >
+        Needs Dispatch (Approved)
+      </button>
+      <button
+        type="button"
+        class="tab-button"
+        [class.tab-button--active]="selectedStatus() === 'Assigned'"
+        (click)="onFilterStatus('Assigned')"
+      >
+        Dispatched (Assigned)
+      </button>
+      <button
+        type="button"
+        class="tab-button"
+        [class.tab-button--active]="selectedStatus() === 'InProgress'"
+        (click)="onFilterStatus('InProgress')"
+      >
+        In Progress
+      </button>
+      <button
+        type="button"
+        class="tab-button"
+        [class.tab-button--active]="selectedStatus() === 'OnHold'"
+        (click)="onFilterStatus('OnHold')"
+      >
+        On Hold
+      </button>
+      <button
+        type="button"
+        class="tab-button"
+        [class.tab-button--active]="selectedStatus() === 'Resolved'"
+        (click)="onFilterStatus('Resolved')"
+      >
+        Resolved
+      </button>
+      <button
+        type="button"
+        class="tab-button tab-button--reopen"
+        [class.tab-button--active]="selectedStatus() === 'ReopenRequested'"
+        (click)="onFilterStatus('ReopenRequested')"
+      >
+        <span>⚠️ Reopen Requests</span>
+        @if (pendingReopenTickets().length > 0) {
+          <span class="tab-count-pill">{{ pendingReopenTickets().length }}</span>
+        }
+      </button>
+      <button
+        type="button"
+        class="tab-button tab-button--support"
+        [class.tab-button--active]="selectedStatus() === 'SupportRequested'"
+        (click)="onFilterStatus('SupportRequested')"
+      >
+        <span>🤝 Support Requests</span>
+      </button>
+      <button
+        type="button"
+        class="tab-button"
+        [class.tab-button--active]="selectedStatus() === 'Rejected'"
+        (click)="onFilterStatus('Rejected')"
+      >
+        Rejected
+      </button>
+      <button
+        type="button"
+        class="tab-button"
+        [class.tab-button--active]="selectedStatus() === ''"
+        (click)="onFilterStatus('')"
+      >
+        All Tickets
+      </button>
+    </div>
+
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="8" />
+        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+      </svg>
+      <input
+        type="text"
+        placeholder="Filter by title, ticket #, or building..."
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+      />
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert-error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  @if (successMessage()) {
+    <div class="alert-success" role="status">{{ successMessage() }}</div>
+  }
+
+  <!-- Triage Table -->
+  <div class="content-card">
+    @if (isLoading()) {
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>Loading triage queue...</p>
+      </div>
+    } @else if (filteredTickets().length === 0) {
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+          <path d="M22 4 12 14.01l-3-3" />
+        </svg>
+        <p>Queue is empty</p>
+        <small>No tickets match your current status filter.</small>
+      </div>
+    } @else {
+      <div class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Ticket ID</th>
+              <th>Title</th>
+              <th>Location</th>
+              <th>Category</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th>Date</th>
+              <th class="text-right">Triage Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (t of filteredTickets(); track t.id) {
+              <tr>
+                <td class="font-mono">
+                  #{{ t.ticketNumber }}
+                  @if (t.duplicateOfTicketId) {
+                    <span class="duplicate-tag">DUPLICATE</span>
+                  }
+                </td>
+                <td class="font-medium text-dark">
+                  <div>{{ t.title }}</div>
+                  @if (t.hasPendingSupportRequest) {
+                    <div style="margin-top: 4px;">
+                      <span class="badge" style="background: #ede9fe; color: #6d28d9; border: 1px solid #c4b5fd; font-size: 0.72rem; padding: 2px 6px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;">
+                        🤝 Central Support Requested
+                      </span>
+                      @if (t.supportRequestReason) {
+                        <div style="font-size: 0.75rem; color: #64748b; font-style: italic; margin-top: 2px;">
+                          Need: "{{ t.supportRequestReason }}"
+                        </div>
+                      }
+                    </div>
+                  }
+                  @if (t.hasPendingReopenRequest && t.reopenReason) {
+                    <div class="row-reopen-complaint">
+                      <span class="complaint-prefix">Complaint:</span> "{{ t.reopenReason }}"
+                    </div>
+                  }
+                </td>
+                <td>{{ t.buildingName }} ({{ t.room || 'General' }})</td>
+                <td>{{ t.categoryName }}</td>
+                <td>
+                  <button
+                    type="button"
+                    class="priority-chip"
+                    [class]="getPriorityClass(t.priority)"
+                    title="Click to adjust priority"
+                    (click)="openPriorityModal(t)"
+                  >
+                    {{ t.priority }}
+                  </button>
+                </td>
+                <td>
+                  <span class="status-badge" [class]="getStatusClass(t.status)">
+                    {{ t.status }}
+                  </span>
+                  @if (t.hasPendingReopenRequest) {
+                    <span class="reopen-tag" [title]="t.reopenReason || 'Reporter requested ticket reopen'">
+                      ⚠️ REOPEN REQUESTED
+                    </span>
+                  }
+                </td>
+                <td class="text-muted">{{ t.createdAtUtc | date:'shortDate' }}</td>
+                <td class="text-right actions-cell">
+                  <a
+                    class="btn-sm btn-inspect"
+                    [routerLink]="['/tickets', t.id]"
+                    title="View full ticket details and history"
+                  >
+                    Inspect
+                  </a>
+
+                  @if (t.status === 'Submitted') {
+                    <button
+                      type="button"
+                      class="btn-sm btn-approve"
+                      [disabled]="isSubmitting()"
+                      (click)="approveTicket(t)"
+                    >
+                      Approve
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-sm btn-reject"
+                      (click)="openRejectModal(t)"
+                    >
+                      Reject
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-sm btn-dup"
+                      (click)="openDuplicatePanel(t)"
+                    >
+                      Duplicates
+                    </button>
+                  }
+
+                  @if (t.status === 'Approved') {
+                    <button
+                      type="button"
+                      class="btn-sm btn-dispatch"
+                      (click)="openDispatchModal(t)"
+                    >
+                      Dispatch Tech
+                    </button>
+                    @if (!t.hasPendingSupportRequest) {
+                      <button
+                        type="button"
+                        class="btn-sm btn-support"
+                        style="background: #ede9fe; color: #6d28d9; border: 1px solid #c4b5fd;"
+                        (click)="openRequestSupportModal(t)"
+                        title="Request Central Administrator support"
+                      >
+                        Request Support
+                      </button>
+                    }
+                    <button
+                      type="button"
+                      class="btn-sm btn-reject"
+                      (click)="openRejectModal(t)"
+                    >
+                      Reject
+                    </button>
+                  }
+
+                  @if (t.status === 'Assigned') {
+                    <button
+                      type="button"
+                      class="btn-sm btn-reassign"
+                      (click)="openDispatchModal(t)"
+                    >
+                      Reassign
+                    </button>
+                  }
+
+                  @if (t.status === 'InProgress' || t.status === 'OnHold') {
+                    <button
+                      type="button"
+                      class="btn-sm btn-reassign"
+                      (click)="openDispatchModal(t)"
+                    >
+                      Reassign
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-sm btn-verify"
+                      (click)="openVerifyModal(t)"
+                    >
+                      Verify Work
+                    </button>
+                  }
+
+                  @if (t.status === 'Resolved') {
+                    <button
+                      type="button"
+                      class="btn-sm btn-reopen"
+                      [class.btn-reopen--highlight]="t.hasPendingReopenRequest"
+                      (click)="openReopenModal(t)"
+                    >
+                      {{ t.hasPendingReopenRequest ? 'Approve Reopen' : 'Reopen' }}
+                    </button>
+                    @if (t.hasPendingReopenRequest) {
+                      <button
+                        type="button"
+                        class="btn-sm btn-reject-reopen"
+                        (click)="openRejectReopenModal(t)"
+                      >
+                        Decline
+                      </button>
+                    }
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination Controls -->
+      <div class="pagination-footer">
+        <span class="pagination-summary">
+          Page {{ currentPage() }} of {{ totalPages() }} ({{ totalCount() }} total tickets)
+        </span>
+        <div class="pagination-buttons">
+          <button
+            type="button"
+            class="btn-page"
+            [disabled]="!hasPrev()"
+            (click)="loadQueue(currentPage() - 1)"
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            class="btn-page"
+            [disabled]="!hasNext()"
+            (click)="loadQueue(currentPage() + 1)"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- Reject Modal Dialog -->
+  @if (rejectModalOpen()) {
+    <div class="modal-backdrop" (click)="closeRejectModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <h2 class="modal-title">Reject Maintenance Ticket</h2>
+        <p class="modal-desc">
+          Per invariant INV-3.3, rejecting a ticket requires documenting a valid operational reason sent to the reporter.
+        </p>
+        <div class="form-group">
+          <label for="reject-reason">Mandatory Rejection Reason *</label>
+          <textarea
+            id="reject-reason"
+            rows="3"
+            placeholder="e.g. Duplicate of existing job, outside campus facilities scope, etc."
+            [ngModel]="rejectReason()"
+            (ngModelChange)="rejectReason.set($event)"
+          ></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" (click)="closeRejectModal()">Cancel</button>
+          <button
+            type="button"
+            class="btn-confirm-reject"
+            [disabled]="!rejectReason().trim() || isSubmitting()"
+            (click)="confirmReject()"
+          >
+            {{ isSubmitting() ? 'Rejecting...' : 'Confirm Rejection' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Change Priority Modal Dialog -->
+  @if (priorityModalOpen()) {
+    <div class="modal-backdrop" (click)="closePriorityModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <h2 class="modal-title">Adjust Ticket Priority & SLA</h2>
+        <div class="form-group">
+          <label for="priority-select">New Priority Level *</label>
+          <select
+            id="priority-select"
+            [ngModel]="targetPriority()"
+            (ngModelChange)="targetPriority.set($event)"
+          >
+            <option value="Low">Low - Cosmetic or minor defect</option>
+            <option value="Medium">Medium - Standard facilities repair</option>
+            <option value="High">High - Impairs university activities</option>
+            <option value="Critical">Critical - Safety hazard / urgent disruption</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="priority-reason">Reason for Adjustment</label>
+          <input
+            id="priority-reason"
+            type="text"
+            [ngModel]="priorityReason()"
+            (ngModelChange)="priorityReason.set($event)"
+          />
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" (click)="closePriorityModal()">Cancel</button>
+          <button
+            type="button"
+            class="btn-confirm-submit"
+            [disabled]="isSubmitting()"
+            (click)="confirmPriorityChange()"
+          >
+            {{ isSubmitting() ? 'Updating...' : 'Save Priority' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Possible Duplicates Modal Dialog -->
+  @if (duplicatePanelOpen()) {
+    <div class="modal-backdrop" (click)="closeDuplicatePanel()">
+      <div class="modal-dialog modal-dialog--wide" (click)="$event.stopPropagation()">
+        <h2 class="modal-title">Duplicate Detection Review</h2>
+        <p class="modal-desc">
+          Automated heuristic scan detected the following similar reports in the same building or area:
+        </p>
+
+        @if (isLoadingDuplicates()) {
+          <div class="loading-state">
+            <div class="spinner"></div>
+            <p>Scanning candidate duplicates...</p>
+          </div>
+        } @else if (candidateDuplicates().length === 0) {
+          <p class="empty-hint">No similar reports detected. This ticket appears unique.</p>
+        } @else {
+          <div class="duplicates-list">
+            @for (dup of candidateDuplicates(); track dup.ticketId) {
+              <div class="duplicate-card">
+                <div class="dup-header">
+                  <span class="font-mono text-dark">#{{ dup.ticketNumber }} — {{ dup.title }}</span>
+                  <span class="status-badge" [class]="getStatusClass(dup.status)">{{ dup.status }}</span>
+                </div>
+                @if (dup.matchReason) {
+                  <p class="dup-reason">{{ dup.matchReason }}</p>
+                }
+                <div class="dup-actions">
+                  <button type="button" class="btn-sm btn-reject" (click)="dismissDuplicate(dup.ticketId)">
+                    Dismiss Match
+                  </button>
+                  <button type="button" class="btn-sm btn-approve" (click)="confirmDuplicate(dup.ticketId)">
+                    Confirm & Link as Duplicate
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        }
+
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" (click)="closeDuplicatePanel()">Close</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Technician Dispatch & Reassignment Modal Dialog -->
+  @if (dispatchModalOpen()) {
+    <div class="modal-backdrop" (click)="closeDispatchModal()">
+      <div class="modal-dialog modal-dialog--wide" (click)="$event.stopPropagation()">
+        <h2 class="modal-title">
+          {{ isReassignMode() ? 'Reassign Technician' : 'Technician Dispatch & Recommendation' }}
+        </h2>
+        <p class="modal-desc">
+          {{ isReassignMode()
+            ? 'Select a replacement technician to take over this active maintenance job:'
+            : 'Specialists scored by matching skill category, campus authorization, and active workload balance:' }}
+        </p>
+
+        @if (isLoadingTechs()) {
+          <div class="loading-state">
+            <div class="spinner"></div>
+            <p>Calculating recommendation scores...</p>
+          </div>
+        } @else if (recommendedTechs().length === 0) {
+          <div style="text-align: center; padding: 1.5rem 1rem; background: #f8fafc; border-radius: 8px; border: 1px dashed #cbd5e1; margin: 1rem 0;">
+            <p class="empty-hint" style="color: #64748b; font-size: 0.9rem; margin-bottom: 0.75rem;">
+              No active technicians authorized for this campus possess the required qualifications.
+            </p>
+            <button
+              type="button"
+              style="background: #7c3aed; color: #ffffff; border: none; padding: 0.5rem 1.25rem; border-radius: 6px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem;"
+              (click)="openRequestSupportModal(selectedTicket())"
+            >
+              🤝 Request Central Admin Support
+            </button>
+          </div>
+        } @else {
+          <div class="techs-list">
+            @for (tech of recommendedTechs(); track tech.technicianProfileId) {
+              <label
+                class="tech-radio-card"
+                [class.tech-radio-card--selected]="selectedTechId() === tech.technicianProfileId"
+                [class.tech-radio-card--disabled]="isReassignMode() && tech.technicianProfileId === currentAssigneeProfileId()"
+              >
+                <input
+                  type="radio"
+                  name="selectedTech"
+                  [value]="tech.technicianProfileId"
+                  [checked]="selectedTechId() === tech.technicianProfileId"
+                  [disabled]="isReassignMode() && tech.technicianProfileId === currentAssigneeProfileId()"
+                  (change)="selectedTechId.set(tech.technicianProfileId)"
+                />
+                <div class="tech-info">
+                  <div class="tech-name-row">
+                    <strong>{{ tech.fullName }}</strong>
+                    @if (isReassignMode() && tech.technicianProfileId === currentAssigneeProfileId()) {
+                      <span class="badge-current-assignee">Currently Assigned</span>
+                    }
+                    @if (tech.isCampusAuthorized) {
+                      <span class="badge-campus-auth">Campus Authorized</span>
+                    } @else {
+                      <span class="badge-cross-campus">Cross-Campus Specialist</span>
+                    }
+                    <span class="score-badge">Score: {{ tech.recommendationScore }}</span>
+                  </div>
+                  <div class="tech-meta">
+                    <span>{{ tech.email }}</span> &bull;
+                    <span>Active Jobs: {{ tech.activeTicketCount }}</span> &bull;
+                    <span>Skills Matched: {{ tech.matchedSkillCount }}/{{ tech.requiredSkillCount }}</span>
+                  </div>
+                  @if (isReassignMode() && tech.technicianProfileId === currentAssigneeProfileId()) {
+                    <div style="font-size: 0.72rem; color: #dc2626; margin-top: 0.2rem;">
+                      Cannot reassign to the currently assigned specialist. Please select a different technician.
+                    </div>
+                  }
+                </div>
+              </label>
+            }
+          </div>
+
+          <div class="form-group" style="margin-top: 1rem;">
+            <label for="dispatch-reason">
+              {{ isReassignMode() ? 'Mandatory Reassignment Reason *' : 'Dispatch Instructions / Notes (Optional)' }}
+            </label>
+            <input
+              id="dispatch-reason"
+              type="text"
+              [placeholder]="isReassignMode() ? 'e.g. Primary technician reassigned / emergency specialist required' : 'e.g. Requires ladder and safety harness'"
+              [ngModel]="dispatchReason()"
+              (ngModelChange)="dispatchReason.set($event)"
+            />
+          </div>
+        }
+
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" (click)="closeDispatchModal()">Cancel</button>
+          <button
+            type="button"
+            class="btn-confirm-submit"
+            [disabled]="!selectedTechId() || (isReassignMode() && selectedTechId() === currentAssigneeProfileId()) || (isReassignMode() && !dispatchReason().trim()) || isSubmitting()"
+            (click)="confirmDispatch()"
+          >
+            {{ isSubmitting() ? (isReassignMode() ? 'Reassigning...' : 'Dispatching...') : (isReassignMode() ? 'Confirm Reassignment' : 'Confirm Dispatch') }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Two-Person Verification Modal Dialog (INV-5.4) -->
+  @if (verifyModalOpen()) {
+    <div class="modal-backdrop" (click)="closeVerifyModal()">
+      <div class="modal-dialog modal-dialog--wide" (click)="$event.stopPropagation()">
+        <h2 class="modal-title">Two-Person Verification & Sign-Off</h2>
+        <p class="modal-desc">
+          Per invariant INV-5.4, independent supervisory review of completion notes and photo evidence is required before resolving a ticket.
+        </p>
+
+        @if (ticketCompletions().length === 0) {
+          <p class="empty-hint">No completion submission recorded yet for this work order.</p>
+        } @else {
+          @for (comp of ticketCompletions(); track comp.id) {
+            <div class="comp-inspection-card">
+              <div class="comp-info">
+                <p><strong>Technician:</strong> {{ comp.technicianName }}</p>
+                <p><strong>Submitted:</strong> {{ comp.submittedAtUtc | date:'medium' }}</p>
+                @if (comp.completionNotes) {
+                  <p><strong>Repair Notes:</strong> {{ comp.completionNotes }}</p>
+                }
+                @if (comp.evidenceAttachmentIds && comp.evidenceAttachmentIds.length > 0) {
+                  <p><strong>Photo Evidence:</strong> {{ comp.evidenceAttachmentIds.length }} attachment(s) submitted.</p>
+                }
+              </div>
+
+              @if (comp.verificationStatus === 'Verified') {
+                <div class="verified-status-block">
+                  <span class="status-badge badge-resolved">Verified by {{ comp.verifiedByName || 'Supervisor' }}</span>
+                  @if (comp.verificationNotes) {
+                    <p class="text-muted" style="margin-top: 0.25rem;"><em>"{{ comp.verificationNotes }}"</em></p>
+                  }
+                </div>
+              } @else if (isReworkMode()) {
+                <div class="rework-form">
+                  <label for="rework-reason"><strong>Deficiency / Rework Reason *</strong></label>
+                  <textarea
+                    id="rework-reason"
+                    rows="3"
+                    placeholder="Specify why the repair is unsatisfactory and what needs to be redone..."
+                    [ngModel]="reworkReason()"
+                    (ngModelChange)="reworkReason.set($event)"
+                  ></textarea>
+                  <div class="rework-actions">
+                    <button type="button" class="btn-cancel" (click)="isReworkMode.set(false)">Cancel</button>
+                    <button
+                      type="button"
+                      class="btn-confirm-reject"
+                      [disabled]="!reworkReason().trim() || isSubmitting()"
+                      (click)="confirmRework(comp.id)"
+                    >
+                      Return for Rework
+                    </button>
+                  </div>
+                </div>
+              } @else {
+                <div class="form-group" style="margin-top: 0.75rem;">
+                  <label for="verify-notes">Supervisor Verification Notes (Optional)</label>
+                  <textarea
+                    id="verify-notes"
+                    rows="2"
+                    placeholder="Document inspection findings or quality approval..."
+                    [ngModel]="verifyNotes()"
+                    (ngModelChange)="verifyNotes.set($event)"
+                  ></textarea>
+                </div>
+
+                <div class="verify-actions">
+                  <button type="button" class="btn-return-rework" (click)="isReworkMode.set(true)">
+                    Return for Rework
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-verify-resolve"
+                    [disabled]="isSubmitting()"
+                    (click)="confirmVerify(comp.id)"
+                  >
+                    Verify & Resolve Ticket
+                  </button>
+                </div>
+              }
+            </div>
+          }
+        }
+
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" (click)="closeVerifyModal()">Close</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- REOPEN MODAL (Spec §4.18, §13.6) -->
+  @if (reopenModalOpen() && selectedTicket(); as ticket) {
+    <div class="modal-backdrop" (click)="closeReopenModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <h2 class="modal-title">Reopen Ticket #{{ ticket.ticketNumber }}</h2>
+        <p class="modal-desc">
+          Reopening this ticket will transition its status from Resolved back to Approved for dispatch.
+        </p>
+
+        <div class="form-group">
+          <label for="reopen-reason-input">Reason for Reopening *</label>
+          <textarea
+            id="reopen-reason-input"
+            rows="3"
+            placeholder="Detail recurring maintenance deficiency or inspection failure..."
+            [ngModel]="reopenReason()"
+            (ngModelChange)="reopenReason.set($event)"
+          ></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" (click)="closeReopenModal()">Cancel</button>
+          <button
+            type="button"
+            class="btn-confirm-reopen"
+            [disabled]="!reopenReason().trim() || isSubmitting()"
+            (click)="confirmReopen()"
+          >
+            {{ isSubmitting() ? 'Reopening...' : 'Confirm Reopen' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- REJECT REOPEN MODAL -->
+  @if (rejectReopenModalOpen() && selectedTicket(); as ticket) {
+    <div class="modal-backdrop" (click)="closeRejectReopenModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <h2 class="modal-title modal-title--danger">Decline Reopen Request #{{ ticket.ticketNumber }}</h2>
+        <p class="modal-desc">
+          Declining this request will keep the ticket in <strong>Resolved</strong> status and dismiss the reopen alert. The student will receive your explanation.
+        </p>
+
+        @if (ticket.reopenReason) {
+          <div class="summary-complaint mb-3">
+            <span class="complaint-label">Student Complaint:</span>
+            <p class="complaint-body">"{{ ticket.reopenReason }}"</p>
+          </div>
+        }
+
+        <div class="form-group">
+          <label for="reject-reopen-reason-input">Reason for Declining *</label>
+          <textarea
+            id="reject-reopen-reason-input"
+            rows="3"
+            placeholder="Explain why the work is verified complete or why a new ticket should be created..."
+            [ngModel]="rejectReopenReason()"
+            (ngModelChange)="rejectReopenReason.set($event)"
+          ></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" (click)="closeRejectReopenModal()">Cancel</button>
+          <button
+            type="button"
+            class="btn-confirm-reject"
+            [disabled]="!rejectReopenReason().trim() || isSubmitting()"
+            (click)="confirmRejectReopen()"
+          >
+            {{ isSubmitting() ? 'Declining...' : 'Decline Reopen Request' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Request Central Support Modal Dialog (§2.5) -->
+  @if (requestSupportModalOpen()) {
+    <div class="modal-backdrop" (click)="closeRequestSupportModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <h2 class="modal-title">Request Central Administrator Support</h2>
+        <p class="modal-desc">
+          Request mutual aid or a specialized technician from Central Administration for ticket
+          <strong>#{{ selectedTicket()?.ticketNumber }}</strong>:
+        </p>
+
+        <div class="form-group">
+          <label for="support-reason-input">Reason for Support Request *</label>
+          <textarea
+            id="support-reason-input"
+            rows="3"
+            placeholder="e.g. No certified HVAC refrigeration technician at North Campus. Need specialist from Main Campus."
+            [ngModel]="supportReason()"
+            (ngModelChange)="supportReason.set($event)"
+          ></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" (click)="closeRequestSupportModal()">Cancel</button>
+          <button
+            type="button"
+            class="btn-confirm-submit"
+            style="background: #7c3aed; color: #ffffff;"
+            [disabled]="!supportReason().trim() || isSubmitting()"
+            (click)="confirmRequestSupport()"
+          >
+            {{ isSubmitting() ? 'Submitting...' : 'Submit Request' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

@@ -1,0 +1,405 @@
+<div class="campus-mgmt-page">
+  <!-- Page Header -->
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">REGIONAL MASTER DATA</p>
+      <h1 class="page-title">University Campuses & Facilities</h1>
+      <p class="page-subtitle">
+        Manage university campuses, location codes, standard timezones, and institutional availability.
+      </p>
+    </div>
+    <button type="button" class="btn-primary" (click)="openCreateModal()">
+      <span class="btn-icon" aria-hidden="true">+</span>
+      Register Campus
+    </button>
+  </header>
+
+  <!-- Metric Summary Cards -->
+  <section class="metrics-grid" aria-label="Campus metrics summary">
+    <article class="metric-card">
+      <div class="metric-card__header">
+        <span class="metric-card__icon metric-card__icon--blue" aria-hidden="true">🏛️</span>
+        <span class="metric-card__label">Total Campuses</span>
+      </div>
+      <p class="metric-card__value">{{ totalCampusesCount() }}</p>
+      <p class="metric-card__sub">Registered institutional centers</p>
+    </article>
+
+    <article class="metric-card">
+      <div class="metric-card__header">
+        <span class="metric-card__icon metric-card__icon--green" aria-hidden="true">✓</span>
+        <span class="metric-card__label">Active / Operational</span>
+      </div>
+      <p class="metric-card__value text-success">{{ activeCampusesCount() }}</p>
+      <p class="metric-card__sub">Accepting facilities requests</p>
+    </article>
+
+    <article class="metric-card">
+      <div class="metric-card__header">
+        <span class="metric-card__icon metric-card__icon--gray" aria-hidden="true">⏸</span>
+        <span class="metric-card__label">Decommissioned / Inactive</span>
+      </div>
+      <p class="metric-card__value text-muted">{{ inactiveCampusesCount() }}</p>
+      <p class="metric-card__sub">Maintenance restricted or closed</p>
+    </article>
+  </section>
+
+  <!-- System Alerts -->
+  @if (errorMessage()) {
+    <div class="alert alert-error" role="alert">
+      <span aria-hidden="true">⚠️</span>
+      <span>{{ errorMessage() }}</span>
+    </div>
+  }
+
+  @if (successMessage()) {
+    <div class="alert alert-success" role="status">
+      <span aria-hidden="true">✓</span>
+      <span>{{ successMessage() }}</span>
+    </div>
+  }
+
+  <!-- Search & Filter Controls -->
+  <section class="toolbar-card" aria-label="Campus filters">
+    <div class="search-box">
+      <span class="search-icon" aria-hidden="true">🔍</span>
+      <input
+        type="search"
+        [ngModel]="searchTerm()"
+        (ngModelChange)="searchTerm.set($event)"
+        placeholder="Search by campus name, code, address, or timezone..."
+        aria-label="Search campuses"
+      />
+      @if (searchTerm()) {
+        <button
+          type="button"
+          class="clear-search-btn"
+          (click)="searchTerm.set('')"
+          aria-label="Clear search"
+        >
+          ✕
+        </button>
+      }
+    </div>
+
+    <div class="filter-pills" role="radiogroup" aria-label="Status filter">
+      <button
+        type="button"
+        class="filter-pill"
+        [class.filter-pill--active]="statusFilter() === 'all'"
+        (click)="setFilter('all')"
+      >
+        All ({{ totalCampusesCount() }})
+      </button>
+      <button
+        type="button"
+        class="filter-pill"
+        [class.filter-pill--active]="statusFilter() === 'active'"
+        (click)="setFilter('active')"
+      >
+        Active ({{ activeCampusesCount() }})
+      </button>
+      <button
+        type="button"
+        class="filter-pill"
+        [class.filter-pill--active]="statusFilter() === 'inactive'"
+        (click)="setFilter('inactive')"
+      >
+        Inactive ({{ inactiveCampusesCount() }})
+      </button>
+    </div>
+
+    <div class="toolbar-meta">
+      <span class="count-tag">
+        Showing {{ filteredCampuses().length }} of {{ totalCampusesCount() }}
+      </span>
+    </div>
+  </section>
+
+  <!-- Campuses Content Card -->
+  <div class="content-card">
+    @if (isLoading()) {
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>Loading university campuses...</p>
+      </div>
+    } @else if (filteredCampuses().length === 0) {
+      <div class="empty-state">
+        <span class="empty-icon" aria-hidden="true">🏛️</span>
+        <h3>No campuses found</h3>
+        <p>
+          @if (searchTerm() || statusFilter() !== 'all') {
+            No campus records match your current search and filter criteria.
+          } @else {
+            No university campuses have been registered in the system yet.
+          }
+        </p>
+        @if (searchTerm() || statusFilter() !== 'all') {
+          <button type="button" class="btn-secondary" (click)="clearFilters()">Clear Filters</button>
+        } @else {
+          <button type="button" class="btn-primary" (click)="openCreateModal()">Register First Campus</button>
+        }
+      </div>
+    } @else {
+      <div class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col" style="width: 140px;">Campus Code</th>
+              <th scope="col">Campus Details</th>
+              <th scope="col" style="width: 220px;">Time Zone</th>
+              <th scope="col" style="width: 140px;">Status</th>
+              <th scope="col" class="text-right" style="width: 260px;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of filteredCampuses(); track c.id) {
+              <tr [class.row-inactive]="!c.isActive">
+                <td>
+                  <span class="code-badge font-mono">{{ c.code }}</span>
+                </td>
+                <td>
+                  <div class="campus-info">
+                    <span class="campus-name">{{ c.name }}</span>
+                    @if (c.address) {
+                      <span class="campus-address">
+                        <span aria-hidden="true">📍</span> {{ c.address }}
+                      </span>
+                    }
+                    @if (c.description) {
+                      <span class="campus-desc-preview">{{ c.description }}</span>
+                    }
+                  </div>
+                </td>
+                <td>
+                  <span class="tz-chip font-mono">
+                    <span aria-hidden="true">🌐</span> {{ c.timeZoneId || 'UTC' }}
+                  </span>
+                </td>
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.badge-active]="c.isActive"
+                    [class.badge-inactive]="!c.isActive"
+                  >
+                    <span class="status-dot" aria-hidden="true"></span>
+                    {{ c.isActive ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                <td class="text-right">
+                  <div class="action-buttons">
+                    @if (canManageBuildings()) {
+                      <a
+                        class="btn-action btn-buildings"
+                        [routerLink]="['/campus-admin/buildings']"
+                        [queryParams]="{ campusId: c.id }"
+                        title="View and configure buildings for {{ c.name }}"
+                      >
+                        Buildings →
+                      </a>
+                    }
+                    <button
+                      type="button"
+                      class="btn-action btn-edit"
+                      (click)="openEditModal(c)"
+                      title="Edit campus details"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-action"
+                      [class.btn-deactivate]="c.isActive"
+                      [class.btn-activate]="!c.isActive"
+                      [disabled]="isSubmitting()"
+                      (click)="toggleStatus(c)"
+                      [title]="c.isActive ? 'Deactivate this campus' : 'Activate this campus'"
+                    >
+                      {{ c.isActive ? 'Deactivate' : 'Activate' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+  <!-- Create Campus Modal Dialog -->
+  @if (createModalOpen()) {
+    <div class="modal-backdrop" (click)="closeCreateModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <div>
+            <h2 class="modal-title">Register New Campus Location</h2>
+            <p class="modal-desc">
+              Add an institutional campus location where facilities maintenance, tickets, and technicians will be bounded (§3.3, §15.6).
+            </p>
+          </div>
+          <button type="button" class="modal-close-btn" (click)="closeCreateModal()" aria-label="Close modal">✕</button>
+        </header>
+
+        <form [formGroup]="campusForm" (ngSubmit)="submitCreate()">
+          <div class="form-group">
+            <label for="campus-name">Campus Name *</label>
+            <input
+              id="campus-name"
+              type="text"
+              placeholder="e.g. Main Campus, Health Sciences Center, North Campus"
+              formControlName="name"
+            />
+            @if (campusForm.controls.name.invalid && campusForm.controls.name.touched) {
+              <span class="field-error">Campus name is required (min 2 characters).</span>
+            }
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="campus-code">Short Code *</label>
+              <input
+                id="campus-code"
+                type="text"
+                placeholder="e.g. MAIN, HSC, NORTH"
+                formControlName="code"
+                style="text-transform: uppercase;"
+              />
+              <span class="field-hint">Uppercase code used as ticket and building prefix (2-20 chars).</span>
+              @if (campusForm.controls.code.invalid && campusForm.controls.code.touched) {
+                <span class="field-error">Short code is required (min 2 chars).</span>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="time-zone">Time Zone *</label>
+              <select id="time-zone" formControlName="timeZoneId">
+                @for (tz of timezones; track tz.value) {
+                  <option [value]="tz.value">{{ tz.label }}</option>
+                }
+              </select>
+              <span class="field-hint">Used for local SLA and operating hours calculation.</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="campus-address">Street Address / Location (Optional)</label>
+            <input
+              id="campus-address"
+              type="text"
+              placeholder="e.g. 100 University Boulevard, Tech District"
+              formControlName="address"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="campus-desc">Operational Description (Optional)</label>
+            <textarea
+              id="campus-desc"
+              rows="3"
+              placeholder="Operational details, faculties or departments hosted on this campus..."
+              formControlName="description"
+            ></textarea>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-cancel" (click)="closeCreateModal()">Cancel</button>
+            <button
+              type="submit"
+              class="btn-confirm-submit"
+              [disabled]="campusForm.invalid || isSubmitting()"
+            >
+              {{ isSubmitting() ? 'Registering...' : 'Register Campus' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Edit Campus Modal Dialog -->
+  @if (editModalOpen()) {
+    <div class="modal-backdrop" (click)="closeEditModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <div>
+            <h2 class="modal-title">Edit Campus Master Data</h2>
+            <p class="modal-desc">
+              Update regional details, short code, or timezone configuration for
+              <strong>{{ selectedCampusForEdit()?.name }}</strong>.
+            </p>
+          </div>
+          <button type="button" class="modal-close-btn" (click)="closeEditModal()" aria-label="Close modal">✕</button>
+        </header>
+
+        <form [formGroup]="editForm" (ngSubmit)="submitEdit()">
+          <div class="form-group">
+            <label for="edit-campus-name">Campus Name *</label>
+            <input
+              id="edit-campus-name"
+              type="text"
+              formControlName="name"
+            />
+            @if (editForm.controls.name.invalid && editForm.controls.name.touched) {
+              <span class="field-error">Campus name is required (min 2 characters).</span>
+            }
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="edit-campus-code">Short Code *</label>
+              <input
+                id="edit-campus-code"
+                type="text"
+                formControlName="code"
+                style="text-transform: uppercase;"
+              />
+              <span class="field-hint">Uppercase code (2-20 characters).</span>
+              @if (editForm.controls.code.invalid && editForm.controls.code.touched) {
+                <span class="field-error">Short code is required.</span>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="edit-time-zone">Time Zone *</label>
+              <select id="edit-time-zone" formControlName="timeZoneId">
+                @for (tz of timezones; track tz.value) {
+                  <option [value]="tz.value">{{ tz.label }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="edit-campus-address">Street Address / Location (Optional)</label>
+            <input
+              id="edit-campus-address"
+              type="text"
+              formControlName="address"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="edit-campus-desc">Operational Description (Optional)</label>
+            <textarea
+              id="edit-campus-desc"
+              rows="3"
+              formControlName="description"
+            ></textarea>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-cancel" (click)="closeEditModal()">Cancel</button>
+            <button
+              type="submit"
+              class="btn-confirm-submit"
+              [disabled]="editForm.invalid || isSubmitting()"
+            >
+              {{ isSubmitting() ? 'Saving Changes...' : 'Save Changes' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</div>
